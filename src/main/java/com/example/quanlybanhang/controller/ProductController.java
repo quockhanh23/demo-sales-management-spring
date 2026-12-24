@@ -1,7 +1,10 @@
 package com.example.quanlybanhang.controller;
 
 import com.example.quanlybanhang.common.CommonUtils;
+import com.example.quanlybanhang.constant.MessageConstants;
+import com.example.quanlybanhang.constant.SalesManagementConstants;
 import com.example.quanlybanhang.dto.ProductDTO;
+import com.example.quanlybanhang.exeption.InvalidException;
 import com.example.quanlybanhang.models.Product;
 import com.example.quanlybanhang.service.ProductService;
 import com.example.quanlybanhang.service.UserService;
@@ -13,6 +16,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.io.IOException;
+import java.util.Date;
 
 @RestController
 @CrossOrigin("*")
@@ -37,8 +43,13 @@ public class ProductController {
                                                       @RequestParam Long idUser) {
 
         userService.checkRoleAdmin(idUser);
+        if (!SalesManagementConstants.STATUS_ACTIVE.equals(status)
+                && !SalesManagementConstants.STATUS_INACTIVE.equals(status)) {
+            throw new InvalidException("Trạng thái sản phẩm chỉ nhận ACTIVE hoặc INACTIVE");
+        }
         Product product = productService.checkExistProduct(idProduct);
         product.setStatus(status);
+        product.setUpdatedAt(new Date());
         productService.save(product);
         return new ResponseEntity<>(product, HttpStatus.OK);
     }
@@ -65,29 +76,26 @@ public class ProductController {
     public ResponseEntity<Object> getAllProductPage(@RequestParam(required = false) String productName,
                                                     @RequestParam(defaultValue = "1", required = false) String stock,
                                                     @RequestParam(defaultValue = "0", required = false) int page,
-                                                    @RequestParam(defaultValue = "10", required = false) int size) {
-        try {
-            Pageable pageable = PageRequest.of(page, size);
-            Page<ProductDTO> productDTOPage = productService.getAllProductPage(productName, stock, pageable);
-            return new ResponseEntity<>(productDTOPage, HttpStatus.OK);
-        } catch (Exception e) {
-            e.printStackTrace();
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
+                                                    @RequestParam(defaultValue = "10", required = false) int size)
+            throws IOException {
+        if (page < 0 || size <= 0 || size > 100) {
+            throw new InvalidException("Tham số phân trang không hợp lệ");
         }
+        Pageable pageable = PageRequest.of(page, size);
+        Page<ProductDTO> productDTOPage = productService.getAllProductPage(productName, stock, pageable);
+        return new ResponseEntity<>(productDTOPage, HttpStatus.OK);
     }
 
     @GetMapping("/detailProduct")
-    public ResponseEntity<Object> getDetailProduct(@RequestParam Long idProduct) {
-        try {
-            ProductDTO productDTO = new ProductDTO();
-            Product product = productService.checkExistProduct(idProduct);
-            BeanUtils.copyProperties(product, productDTO);
-            productDTO.setId(product.getIdProduct());
-            productDTO.setImage(CommonUtils.convertStringImageToByte(product.getImage()));
-            return new ResponseEntity<>(productDTO, HttpStatus.OK);
-        } catch (Exception e) {
-            e.printStackTrace();
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
+    public ResponseEntity<Object> getDetailProduct(@RequestParam Long idProduct) throws IOException {
+        ProductDTO productDTO = new ProductDTO();
+        Product product = productService.checkExistProduct(idProduct);
+        if (product.isDelete()) {
+            throw new InvalidException(MessageConstants.NOT_FOUND_PRODUCT);
         }
+        BeanUtils.copyProperties(product, productDTO);
+        productDTO.setId(product.getIdProduct());
+        productDTO.setImage(CommonUtils.convertStringImageToByte(product.getImage()));
+        return new ResponseEntity<>(productDTO, HttpStatus.OK);
     }
 }

@@ -53,19 +53,19 @@ public class AdminController {
     public ResponseEntity<Object> userAction(@RequestParam Long idAdmin,
                                              @RequestParam Long idUser,
                                              @RequestParam String type) {
-        userService.checkExistUser(idAdmin);
         if (SalesManagementConstants.STATUS_ACTIVE.equalsIgnoreCase(type)) {
             userService.unbanUser(idAdmin, idUser);
-        }
-        if (SalesManagementConstants.STATUS_USER_BANED.equalsIgnoreCase(type)) {
+        } else if (SalesManagementConstants.STATUS_USER_BANED.equalsIgnoreCase(type)) {
             userService.banUser(idAdmin, idUser);
+        } else {
+            throw new InvalidException("Hành động không hợp lệ, chỉ nhận ACTIVE hoặc BANED");
         }
         return new ResponseEntity<>(HttpStatus.OK);
     }
 
     @GetMapping("/order-waiting")
     public ResponseEntity<Object> getAllOrderWaiting(@RequestParam Long idAdmin) {
-        userService.checkExistUser(idAdmin);
+        userService.checkRoleAdmin(idAdmin);
         List<OrderPayment> orderPaymentList = orderPaymentRepository
                 .getAllOrderPaymentByOrderPaymentStatus(OrderPaymentStatus.ORDER_SUCCESSFUL);
         return new ResponseEntity<>(orderPaymentList, HttpStatus.OK);

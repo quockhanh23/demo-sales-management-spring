@@ -8,6 +8,7 @@ import com.example.quanlybanhang.constant.UploadFileConstant;
 import com.example.quanlybanhang.dto.ProductDTO;
 import com.example.quanlybanhang.exeption.InvalidException;
 import com.example.quanlybanhang.models.Product;
+import com.example.quanlybanhang.repository.CategoryRepository;
 import com.example.quanlybanhang.repository.ProductRepository;
 import com.example.quanlybanhang.service.ProductService;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.util.*;
 
 @Service
@@ -26,6 +28,7 @@ import java.util.*;
 public class ProductServiceImpl implements ProductService {
 
     private final ProductRepository productRepository;
+    private final CategoryRepository categoryRepository;
 
     @Override
     public Optional<Product> findById(Long id) {
@@ -53,27 +56,59 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    public Set<Product> findAllByIdProductInForUpdate(List<Long> id) {
+        return productRepository.findAllByIdProductInForUpdate(id);
+    }
+
+    @Override
     public void validateProduct(Product product) {
-        if (StringUtils.isEmpty(product.getProductName())) {
-            throw new InvalidException(MessageConstants.PRODUCT_NAME_NOT_EMPTY);
-        }
-        if (StringUtils.isEmpty(product.getPrice())) {
-            throw new InvalidException(MessageConstants.PRODUCT_PRICE_NOT_EMPTY);
-        }
+        validateProductFields(product.getProductName(), product.getPrice(), product.getDescription());
+        validateCategory(product.getIdCategory());
         if (product.getQuantity() <= 0) {
             throw new InvalidException(MessageConstants.PRODUCT_QUANTITY_MUST_GREAT_THAN_ZERO);
         }
         if (StringUtils.isEmpty(product.getImage())) {
             product.setImage(UploadFileConstant.SRC_IMAGE_PROJECT + SalesManagementConstants.DEFAULT_NO_IMAGE);
         }
-        if (product.getDescription().length() > 500) {
-            throw new InvalidException(MessageConstants.PRODUCT_DESCRIPTION_MAX_SIZE);
-        }
-        if (StringUtils.isEmpty(product.getImage())) {
-            throw new InvalidException(MessageConstants.IMAGE_NOT_EMPTY);
-        }
+        // Tạo mới: không cho client ghi đè sản phẩm có sẵn qua idProduct, hay tạo sẵn sản phẩm đã xoá
+        product.setIdProduct(null);
+        product.setDelete(false);
+        product.setUpdatedAt(null);
+        product.setPrice(product.getPrice().trim());
+        product.setOutOfStock(false);
         product.setStatus(SalesManagementConstants.STATUS_ACTIVE);
         product.setCreatedAt(new Date());
+    }
+
+    private void validateProductFields(String productName, String price, String description) {
+        if (StringUtils.isBlank(productName)) {
+            throw new InvalidException(MessageConstants.PRODUCT_NAME_NOT_EMPTY);
+        }
+        if (productName.length() > 200) {
+            throw new InvalidException("Tên sản phẩm không quá 200 kí tự");
+        }
+        if (StringUtils.isBlank(price)) {
+            throw new InvalidException(MessageConstants.PRODUCT_PRICE_NOT_EMPTY);
+        }
+        try {
+            if (new BigDecimal(price.trim()).signum() < 0) {
+                throw new InvalidException(MessageConstants.PRODUCT_PRICE_INVALID);
+            }
+        } catch (NumberFormatException e) {
+            throw new InvalidException(MessageConstants.PRODUCT_PRICE_INVALID);
+        }
+        if (StringUtils.isNotEmpty(description) && description.length() > 500) {
+            throw new InvalidException(MessageConstants.PRODUCT_DESCRIPTION_MAX_SIZE);
+        }
+    }
+
+    /**
+     * Danh mục (nếu có truyền) phải tồn tại.
+     */
+    private void validateCategory(Long idCategory) {
+        if (Objects.nonNull(idCategory) && !categoryRepository.existsById(idCategory)) {
+            throw new InvalidException(MessageConstants.NOT_FOUND_CATEGORY);
+        }
     }
 
     public Product checkExistProduct(Long idProduct) {
@@ -88,16 +123,34 @@ public class ProductServiceImpl implements ProductService {
     @Override
     public void updateProduct(Product productRequest, Long idProduct) {
         Product product = checkExistProduct(idProduct);
+        validateProductFields(productRequest.getProductName(), productRequest.getPrice(),
+                productRequest.getDescription());
+        if (productRequest.getQuantity() < 0) {
+            throw new InvalidException(MessageConstants.PRODUCT_QUANTITY_MUST_NOT_NEGATIVE);
+        }
+        // Không gửi idCategory thì giữ danh mục cũ
+        if (Objects.nonNull(productRequest.getIdCategory())) {
+            validateCategory(productRequest.getIdCategory());
+            product.setIdCategory(productRequest.getIdCategory());
+        }
+        // Không gửi ảnh mới thì giữ ảnh cũ
+        if (StringUtils.isNotBlank(productRequest.getImage())) {
+            product.setImage(productRequest.getImage());
+        }
         product.setProductName(productRequest.getProductName());
         product.setDescription(productRequest.getDescription());
         product.setQuantity(productRequest.getQuantity());
-        product.setPrice(productRequest.getPrice());
+        product.setOutOfStock(productRequest.getQuantity() <= 0);
+        product.setPrice(productRequest.getPrice().trim());
         product.setUpdatedAt(new Date());
         productRepository.save(product);
     }
 
     @Override
     public Page<ProductDTO> getAllProductPage(String productName, String stock, Pageable pageable) throws IOException {
+        if (!CommonConstant.IN_STOCK.equals(stock) && !CommonConstant.OUT_STOCK.equals(stock)) {
+            throw new InvalidException("Tham số stock chỉ nhận 1 (còn hàng) hoặc 0 (hết hàng)");
+        }
         Page<Product> page;
         if (StringUtils.isEmpty(productName)) {
             page = CommonConstant.IN_STOCK.equals(stock)
@@ -110,7 +163,7 @@ public class ProductServiceImpl implements ProductService {
         }
         List<Product> productList = page.getContent();
         List<ProductDTO> productDTOList = convertToProductDTO(productList);
-        return new PageImpl<>(productDTOList);
+        return new PageImpl<>(productDTOList, pageable, page.getTotalElements());
     }
 
     private List<ProductDTO> convertToProductDTO(List<Product> productList) throws IOException {

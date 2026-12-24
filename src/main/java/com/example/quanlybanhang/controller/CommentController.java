@@ -46,8 +46,8 @@ public class CommentController {
     }
 
     @DeleteMapping("/delete")
-    public ResponseEntity<Object> deleteComment(@RequestParam Long idComment) {
-        commentService.delete(idComment);
+    public ResponseEntity<Object> deleteComment(@RequestParam Long idComment, @RequestParam Long idUser) {
+        commentService.delete(idComment, idUser);
         return new ResponseEntity<>(HttpStatus.OK);
     }
 }

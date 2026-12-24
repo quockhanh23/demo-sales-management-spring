@@ -12,7 +12,6 @@ import com.example.quanlybanhang.models.Product;
 import com.example.quanlybanhang.models.ShoppingCart;
 import com.example.quanlybanhang.models.ShoppingCartDetail;
 import com.example.quanlybanhang.models.User;
-import com.example.quanlybanhang.repository.ShoppingCartDetailRepository;
 import com.example.quanlybanhang.repository.ShoppingCartRepository;
 import com.example.quanlybanhang.service.ProductService;
 import com.example.quanlybanhang.service.ShoppingCartService;
@@ -20,6 +19,7 @@ import com.example.quanlybanhang.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 
 import java.io.IOException;
@@ -33,7 +33,6 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
     private final UserService userService;
     private final ProductService productService;
     private final ShoppingCartRepository shoppingCartRepository;
-    private final ShoppingCartDetailRepository shoppingCartDetailRepository;
 
     @Override
     public Optional<ShoppingCart> findById(Long id) {
@@ -53,7 +52,7 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
     public long countAllByUser(Long idUser) {
         User user = userService.checkExistUser(idUser);
         List<ShoppingCart> shoppingCartList = shoppingCartRepository
-                .getAllByIdUserAndStatus(user.getId(), SalesManagementConstants.STATUS_ORDER_PENDING);
+                .getAllByIdUserAndStatusOrderByIdAsc(user.getId(), SalesManagementConstants.STATUS_ORDER_PENDING);
         if (CollectionUtils.isEmpty(shoppingCartList)) return 0;
         ShoppingCart shoppingCart = shoppingCartList.get(0);
         List<Long> productDetailList = shoppingCart.getProductDetails().stream()
@@ -63,48 +62,74 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
     }
 
     @Override
+    @Transactional
     public void addToCart(Long idUser, ProductDTO productDTO) {
-        User user = userService.checkExistUser(idUser);
-        Optional<Product> product = productService.findById(productDTO.getId());
-        if (product.isEmpty()) throw new InvalidException(MessageConstants.NOT_FOUND_PRODUCT);
-        Optional<ShoppingCart> optionalOrderProduct = shoppingCartRepository
-                .findAllByIdUserAndStatus(user.getId(), SalesManagementConstants.STATUS_ORDER_PENDING);
-        if (optionalOrderProduct.isEmpty()) {
-            ShoppingCartDetail shoppingCartDetail = initOrderProductDetail(product.get());
-            shoppingCartDetail.setStatus(ShoppingCartDetailStatus.IN_CART);
-            ShoppingCart shoppingCart = new ShoppingCart();
-            shoppingCart.setCreatedAt(new Date());
-            shoppingCart.setIdUser(user.getId());
-            shoppingCart.setStatus(SalesManagementConstants.STATUS_ORDER_PENDING);
-            shoppingCartDetail.setPrice(product.get().getPrice());
-            shoppingCart.setProductDetails(Collections.singletonList(shoppingCartDetail));
-            ShoppingCart saveAndFlush = shoppingCartRepository.saveAndFlush(shoppingCart);
-            shoppingCartDetail.setIdShoppingCart(saveAndFlush.getId());
-            shoppingCartDetailRepository.save(shoppingCartDetail);
-
-        } else {
-            ShoppingCartDetail shoppingCartDetail = initOrderProductDetail(product.get());
-            shoppingCartDetail.setStatus(ShoppingCartDetailStatus.IN_CART);
-            ShoppingCart shoppingCart = optionalOrderProduct.get();
-            List<ShoppingCartDetail> list = shoppingCart.getProductDetails();
-            shoppingCartDetail.setIdShoppingCart(shoppingCart.getId());
-            shoppingCartDetail.setPrice(product.get().getPrice());
-            list.add(shoppingCartDetail);
-            shoppingCartRepository.save(shoppingCart);
+        userService.checkActiveUser(idUser);
+        if (Objects.isNull(productDTO) || Objects.isNull(productDTO.getId())) {
+            throw new InvalidException(MessageConstants.NOT_FOUND_PRODUCT);
         }
+        ShoppingCart shoppingCart = checkOrderProduct(idUser);
+        if (Objects.isNull(shoppingCart)) {
+            shoppingCart = new ShoppingCart();
+            shoppingCart.setCreatedAt(new Date());
+            shoppingCart.setIdUser(idUser);
+            shoppingCart.setStatus(SalesManagementConstants.STATUS_ORDER_PENDING);
+            shoppingCart.setProductDetails(new ArrayList<>());
+            shoppingCart = shoppingCartRepository.save(shoppingCart);
+        }
+        addOneProductToCart(shoppingCart, productDTO.getId());
+    }
+
+    /**
+     * Thêm 1 sản phẩm vào giỏ, kiểm tra sản phẩm còn bán và không vượt quá tồn kho.
+     */
+    private void addOneProductToCart(ShoppingCart shoppingCart, Long idProduct) {
+        Product product = getSellableProduct(idProduct);
+        if (shoppingCart.getProductDetails() == null) {
+            shoppingCart.setProductDetails(new ArrayList<>());
+        }
+        List<ShoppingCartDetail> productDetails = shoppingCart.getProductDetails();
+        long countInCart = productDetails.stream()
+                .filter(item -> ShoppingCartDetailStatus.IN_CART.equals(item.getStatus())
+                        && idProduct.equals(item.getIdProduct())).count();
+        if (countInCart + 1 > product.getQuantity()) {
+            throw new InvalidException(MessageConstants.QUANTITY_EXCEEDS_STOCK);
+        }
+        ShoppingCartDetail shoppingCartDetail = initOrderProductDetail(product);
+        shoppingCartDetail.setStatus(ShoppingCartDetailStatus.IN_CART);
+        shoppingCartDetail.setIdShoppingCart(shoppingCart.getId());
+        shoppingCartDetail.setPrice(product.getPrice());
+        productDetails.add(shoppingCartDetail);
+        shoppingCart.setUpdatedAt(new Date());
+        shoppingCartRepository.save(shoppingCart);
+    }
+
+    private Product getSellableProduct(Long idProduct) {
+        Optional<Product> optionalProduct = productService.findById(idProduct);
+        if (optionalProduct.isEmpty()
+                || optionalProduct.get().isDelete()
+                || !SalesManagementConstants.STATUS_ACTIVE.equals(optionalProduct.get().getStatus())) {
+            throw new InvalidException(MessageConstants.NOT_FOUND_PRODUCT);
+        }
+        Product product = optionalProduct.get();
+        if (product.isOutOfStock() || product.getQuantity() <= 0) {
+            throw new InvalidException(MessageConstants.PRODUCT_OUT_OF_STOCK);
+        }
+        return product;
     }
 
     @Override
     public void removeToCart(Long idUser, Long idProduct) {
         User user = userService.checkExistUser(idUser);
         List<ShoppingCart> shoppingCartList = shoppingCartRepository
-                .getAllByIdUserAndStatus(user.getId(), SalesManagementConstants.STATUS_ORDER_PENDING);
+                .getAllByIdUserAndStatusOrderByIdAsc(user.getId(), SalesManagementConstants.STATUS_ORDER_PENDING);
         if (CollectionUtils.isEmpty(shoppingCartList)) return;
         ShoppingCart shoppingCart = shoppingCartList.get(0);
         List<ShoppingCartDetail> productDetails = shoppingCart.getProductDetails();
         if (CollectionUtils.isEmpty(productDetails)) return;
         productDetails.stream()
-                .filter(item -> item.getIdProduct().equals(idProduct))
+                .filter(item -> idProduct.equals(item.getIdProduct())
+                        && ShoppingCartDetailStatus.IN_CART.equals(item.getStatus()))
                 .forEach(shoppingCartDetail -> {
                     shoppingCartDetail.setStatus(ShoppingCartDetailStatus.OUT_CART);
                     shoppingCartDetail.setUpdatedAt(new Date());
@@ -120,188 +145,262 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
         List<ShoppingCartDetail> productDetails = shoppingCart.getProductDetails();
         List<ShoppingCartDetail> productInCart = productDetails
                 .stream()
-                .filter(item -> item.getStatus().equals(ShoppingCartDetailStatus.IN_CART)
-                        && item.getIdProduct().equals(idProduct)).toList();
+                .filter(item -> ShoppingCartDetailStatus.IN_CART.equals(item.getStatus())
+                        && idProduct.equals(item.getIdProduct())).toList();
         if (CollectionUtils.isEmpty(productInCart)) return;
-        if (productDetails.size() == 1) {
-            removeToCart(idUser, idProduct);
-        } else {
-            Optional<Product> product = productService.findById(idProduct);
-            if (product.isEmpty()) throw new InvalidException(MessageConstants.NOT_FOUND_PRODUCT);
-            ShoppingCartDetail shoppingCartDetail = productInCart.get(productInCart.size() - 1);
-            shoppingCartDetail.setUpdatedAt(new Date());
-            shoppingCartDetail.setStatus(ShoppingCartDetailStatus.OUT_CART);
-            productDetails.remove(shoppingCartDetail);
-            shoppingCartRepository.save(shoppingCart);
-        }
+        // Bỏ 1 đơn vị (bản ghi IN_CART cuối cùng) của sản phẩm; nếu chỉ còn 1 thì sản phẩm rời khỏi giỏ
+        ShoppingCartDetail shoppingCartDetail = productInCart.get(productInCart.size() - 1);
+        Date now = new Date();
+        shoppingCartDetail.setUpdatedAt(now);
+        shoppingCartDetail.setStatus(ShoppingCartDetailStatus.OUT_CART);
+        shoppingCart.setUpdatedAt(now);
+        shoppingCartRepository.save(shoppingCart);
     }
 
     @Override
+    @Transactional
     public void increaseProduct(Long idUser, Long idProduct) {
+        userService.checkActiveUser(idUser);
         ShoppingCart shoppingCart = checkOrderProduct(idUser);
         if (Objects.isNull(shoppingCart)) throw new InvalidException(MessageConstants.NOT_FOUND_ORDER);
-        List<ShoppingCartDetail> productDetails = shoppingCart.getProductDetails();
-        if (CollectionUtils.isEmpty(productDetails)) return;
-        Optional<Product> product = productService.findById(idProduct);
-        if (product.isEmpty()) throw new InvalidException(MessageConstants.NOT_FOUND_PRODUCT);
-        long countInCart = productDetails.stream()
-                .filter(item-> item.getStatus().equals(ShoppingCartDetailStatus.IN_CART)
-                        && item.getIdProduct().equals(idProduct)).count();
-        if (countInCart >= product.get().getQuantity()) {
-            throw new InvalidException("Không thể đặt quá số lượng sản phẩm");
-        }
-        ShoppingCartDetail shoppingCartDetail = initOrderProductDetail(product.get());
-        shoppingCartDetail.setQuantity(1);
-        shoppingCartDetail.setStatus(ShoppingCartDetailStatus.IN_CART);
-        shoppingCartDetail.setIdShoppingCart(shoppingCart.getId());
-        shoppingCartDetail.setPrice(product.get().getPrice());
-        productDetails.add(shoppingCartDetail);
-        shoppingCartRepository.save(shoppingCart);
+        addOneProductToCart(shoppingCart, idProduct);
     }
 
     private ShoppingCart checkOrderProduct(Long idUser) {
         User user = userService.checkExistUser(idUser);
         List<ShoppingCart> shoppingCartList = shoppingCartRepository
-                .getAllByIdUserAndStatus(user.getId(), SalesManagementConstants.STATUS_ORDER_PENDING);
+                .getAllByIdUserAndStatusOrderByIdAsc(user.getId(), SalesManagementConstants.STATUS_ORDER_PENDING);
         if (CollectionUtils.isEmpty(shoppingCartList)) return null;
         return shoppingCartList.get(0);
     }
 
     @Override
     public ShoppingCartDTO getAllProductInCart(Long idUser) throws IOException {
-        User user = userService.checkExistUser(idUser);
-        ShoppingCartDTO orderProductDTO = new ShoppingCartDTO();
-        List<ShoppingCart> shoppingCartList = shoppingCartRepository
-                .getAllByIdUserAndStatus(user.getId(), SalesManagementConstants.STATUS_ORDER_PENDING);
-        if (CollectionUtils.isEmpty(shoppingCartList)) return orderProductDTO;
-        ShoppingCart shoppingCart = shoppingCartList.get(0);
-        List<ShoppingCartDetail> productDetails = shoppingCart.getProductDetails();
-        if (CollectionUtils.isEmpty(productDetails)) return orderProductDTO;
-        List<ShoppingCartDetailDTO> productDetailDTOList = new ArrayList<>();
-        List<Long> idProductList = productDetails.stream()
-                .filter(item -> ShoppingCartDetailStatus.IN_CART.equals(item.getStatus()))
-                .map(ShoppingCartDetail::getIdProduct).distinct().toList();
-        if (CollectionUtils.isEmpty(productDetails)) return orderProductDTO;
-        Set<Product> productSet = productService.findAllByIdProductIn(idProductList);
-        BigDecimal totalValue = BigDecimal.ZERO;
-        for (Long aLong : idProductList) {
-            ShoppingCartDetailDTO shoppingCartDetailDTO = new ShoppingCartDetailDTO();
-            Product product = productSet.stream().filter(item -> aLong.equals(item.getIdProduct()))
-                    .findFirst().orElse(null);
-            if (Objects.isNull(product)) continue;
-            List<Long> totalQuantity = productDetails.stream()
-                    .filter(item -> ShoppingCartDetailStatus.IN_CART.equals(item.getStatus()))
-                    .map(ShoppingCartDetail::getIdProduct).filter(aLong::equals).toList();
-            shoppingCartDetailDTO.setIdOrderProduct(shoppingCart.getId());
-            shoppingCartDetailDTO.setQuantity(product.getQuantity());
-            shoppingCartDetailDTO.setTotalQuantity(totalQuantity.size());
-            shoppingCartDetailDTO.setIdProduct(aLong);
-            shoppingCartDetailDTO.setProductName(product.getProductName());
-            shoppingCartDetailDTO.setPrice(product.getPrice());
-            shoppingCartDetailDTO.setImage(CommonUtils.convertStringImageToByte(product.getImage()));
-            if (StringUtils.isNotEmpty(product.getPrice())) {
-                BigDecimal price = new BigDecimal(product.getPrice());
-                BigDecimal total = price.multiply(BigDecimal.valueOf(totalQuantity.size()));
-                shoppingCartDetailDTO.setTotalPrice(String.valueOf(total));
-                totalValue = totalValue.add(total);
-            }
-            productDetailDTOList.add(shoppingCartDetailDTO);
-        }
-        orderProductDTO.setTotalPrice(String.valueOf(totalValue));
-        orderProductDTO.setIdOrderProduct(shoppingCart.getId());
-        orderProductDTO.setStatus(shoppingCart.getStatus());
-        orderProductDTO.setShoppingCartDetailDTOList(productDetailDTOList);
-        return orderProductDTO;
+        ShoppingCart shoppingCart = checkOrderProduct(idUser);
+        if (Objects.isNull(shoppingCart)) return new ShoppingCartDTO();
+        return buildShoppingCartDTO(shoppingCart);
     }
 
     @Override
     public ShoppingCartDTO getAllProductInOrder(Long idShoppingCart) throws IOException {
-        ShoppingCartDTO orderProductDTO = new ShoppingCartDTO();
-        Optional<ShoppingCart> shoppingCart = findById(idShoppingCart);
-        if (shoppingCart.isEmpty()) throw new InvalidException("Không tìm thấy");
-        List<ShoppingCartDetail> productDetails = shoppingCart.get().getProductDetails();
-        if (CollectionUtils.isEmpty(productDetails)) return orderProductDTO;
+        return buildShoppingCartDTO(checkExistOrderProduct(idShoppingCart));
+    }
+
+    /**
+     * Dựng DTO cho giỏ hàng / đơn hàng.
+     * - Giỏ đang PENDING: tính theo giá hiện tại của sản phẩm.
+     * - Giỏ đã BOUGHT: tính theo giá đã chốt trong ShoppingCartDetail lúc thanh toán,
+     *   để admin đổi giá sau này không làm thay đổi tổng tiền của đơn cũ.
+     */
+    private ShoppingCartDTO buildShoppingCartDTO(ShoppingCart shoppingCart) throws IOException {
+        ShoppingCartDTO shoppingCartDTO = new ShoppingCartDTO();
+        shoppingCartDTO.setIdOrderProduct(shoppingCart.getId());
+        shoppingCartDTO.setStatus(shoppingCart.getStatus());
+        shoppingCartDTO.setTotalPrice(String.valueOf(BigDecimal.ZERO));
+        shoppingCartDTO.setShoppingCartDetailDTOList(new ArrayList<>());
+        List<ShoppingCartDetail> detailsInCart = CollectionUtils.isEmpty(shoppingCart.getProductDetails())
+                ? new ArrayList<>()
+                : shoppingCart.getProductDetails().stream()
+                .filter(item -> ShoppingCartDetailStatus.IN_CART.equals(item.getStatus())).toList();
+        if (detailsInCart.isEmpty()) return shoppingCartDTO;
+
+        boolean isBought = SalesManagementConstants.STATUS_ORDER_BOUGHT.equals(shoppingCart.getStatus());
+        List<Long> idProductList = detailsInCart.stream().map(ShoppingCartDetail::getIdProduct).distinct().toList();
+        Map<Long, Product> productMap = new HashMap<>();
+        productService.findAllByIdProductIn(idProductList)
+                .forEach(product -> productMap.put(product.getIdProduct(), product));
+
         List<ShoppingCartDetailDTO> productDetailDTOList = new ArrayList<>();
-        List<Long> idProductList = productDetails.stream()
-                .filter(item -> ShoppingCartDetailStatus.IN_CART.equals(item.getStatus()))
-                .map(ShoppingCartDetail::getIdProduct).distinct().toList();
-        if (CollectionUtils.isEmpty(productDetails)) return orderProductDTO;
-        Set<Product> productSet = productService.findAllByIdProductIn(idProductList);
         BigDecimal totalValue = BigDecimal.ZERO;
-        for (Long aLong : idProductList) {
-            ShoppingCartDetailDTO shoppingCartDetailDTO = new ShoppingCartDetailDTO();
-            Product product = productSet.stream().filter(item -> aLong.equals(item.getIdProduct()))
-                    .findFirst().orElse(null);
+        for (Long idProduct : idProductList) {
+            Product product = productMap.get(idProduct);
             if (Objects.isNull(product)) continue;
-            List<Long> totalQuantity = productDetails.stream()
-                    .filter(item -> ShoppingCartDetailStatus.IN_CART.equals(item.getStatus()))
-                    .map(ShoppingCartDetail::getIdProduct).filter(aLong::equals).toList();
-            shoppingCartDetailDTO.setIdOrderProduct(shoppingCart.get().getId());
+            List<ShoppingCartDetail> detailsOfProduct = detailsInCart.stream()
+                    .filter(item -> idProduct.equals(item.getIdProduct())).toList();
+            int totalQuantity = detailsOfProduct.stream().mapToInt(ShoppingCartDetail::getQuantity).sum();
+
+            BigDecimal total = BigDecimal.ZERO;
+            for (ShoppingCartDetail detail : detailsOfProduct) {
+                String unitPrice = isBought && StringUtils.isNotBlank(detail.getPrice())
+                        ? detail.getPrice() : product.getPrice();
+                total = total.add(toBigDecimal(unitPrice).multiply(BigDecimal.valueOf(detail.getQuantity())));
+            }
+            String displayPrice = isBought && StringUtils.isNotBlank(detailsOfProduct.get(0).getPrice())
+                    ? detailsOfProduct.get(0).getPrice() : product.getPrice();
+            // Đơn đã mua luôn hiển thị đầy đủ; giỏ đang mua thì đánh dấu sản phẩm không còn bán
+            boolean available = isBought || isSellable(product);
+
+            ShoppingCartDetailDTO shoppingCartDetailDTO = new ShoppingCartDetailDTO();
+            shoppingCartDetailDTO.setIdOrderProduct(shoppingCart.getId());
             shoppingCartDetailDTO.setQuantity(product.getQuantity());
-            shoppingCartDetailDTO.setTotalQuantity(totalQuantity.size());
-            shoppingCartDetailDTO.setIdProduct(aLong);
+            shoppingCartDetailDTO.setTotalQuantity(totalQuantity);
+            shoppingCartDetailDTO.setIdProduct(idProduct);
             shoppingCartDetailDTO.setProductName(product.getProductName());
-            shoppingCartDetailDTO.setPrice(product.getPrice());
+            shoppingCartDetailDTO.setPrice(displayPrice);
             shoppingCartDetailDTO.setImage(CommonUtils.convertStringImageToByte(product.getImage()));
-            if (StringUtils.isNotEmpty(product.getPrice())) {
-                BigDecimal price = new BigDecimal(product.getPrice());
-                BigDecimal total = price.multiply(BigDecimal.valueOf(totalQuantity.size()));
-                shoppingCartDetailDTO.setTotalPrice(String.valueOf(total));
+            shoppingCartDetailDTO.setTotalPrice(String.valueOf(total));
+            shoppingCartDetailDTO.setAvailable(available);
+            if (available) {
                 totalValue = totalValue.add(total);
             }
             productDetailDTOList.add(shoppingCartDetailDTO);
         }
-        orderProductDTO.setTotalPrice(String.valueOf(totalValue));
-        orderProductDTO.setIdOrderProduct(shoppingCart.get().getId());
-        orderProductDTO.setStatus(shoppingCart.get().getStatus());
-        orderProductDTO.setShoppingCartDetailDTOList(productDetailDTOList);
-        return orderProductDTO;
+        shoppingCartDTO.setTotalPrice(String.valueOf(totalValue));
+        shoppingCartDTO.setShoppingCartDetailDTOList(productDetailDTOList);
+        return shoppingCartDTO;
+    }
+
+    /**
+     * Sản phẩm còn bán: chưa bị xoá và đang ACTIVE.
+     */
+    private boolean isSellable(Product product) {
+        return !product.isDelete() && SalesManagementConstants.STATUS_ACTIVE.equals(product.getStatus());
+    }
+
+    private BigDecimal toBigDecimal(String price) {
+        if (StringUtils.isBlank(price)) return BigDecimal.ZERO;
+        try {
+            return new BigDecimal(price.trim());
+        } catch (NumberFormatException e) {
+            return BigDecimal.ZERO;
+        }
+    }
+
+    private Map<Long, Integer> getQuantityInCartByProduct(ShoppingCart shoppingCart) {
+        Map<Long, Integer> productIdAndQuantity = new HashMap<>();
+        if (CollectionUtils.isEmpty(shoppingCart.getProductDetails())) return productIdAndQuantity;
+        shoppingCart.getProductDetails().stream()
+                .filter(item -> ShoppingCartDetailStatus.IN_CART.equals(item.getStatus()))
+                .forEach(item -> productIdAndQuantity.merge(item.getIdProduct(), item.getQuantity(), Integer::sum));
+        return productIdAndQuantity;
+    }
+
+    /**
+     * Lấy giỏ của user và khoá dòng (chỉ dùng trong các luồng thanh toán có transaction).
+     */
+    private ShoppingCart checkCartOfUser(Long idShoppingCart, Long idUser) {
+        ShoppingCart shoppingCart = shoppingCartRepository.findByIdForUpdate(idShoppingCart)
+                .orElseThrow(() -> new InvalidException(MessageConstants.NOT_FOUND_ORDER));
+        if (!Objects.equals(shoppingCart.getIdUser(), idUser)) {
+            throw new InvalidException(MessageConstants.ORDER_IS_NOT_OF_USE);
+        }
+        return shoppingCart;
+    }
+
+    /**
+     * Chỉ KIỂM TRA giỏ có thể thanh toán (thuộc user, không trống, sản phẩm còn bán và đủ hàng),
+     * KHÔNG trừ kho, không đổi trạng thái giỏ. Việc trừ kho và chuyển giỏ sang BOUGHT chỉ làm khi
+     * tạo đơn (create-payment), để không có trường hợp kho bị trừ mà không có đơn nào để huỷ / hoàn kho.
+     */
+    @Override
+    public void changeStatus(Long idOrderProduct, Long idUser, String status) {
+        userService.checkActiveUser(idUser);
+        // Giỏ hàng chỉ có 2 trạng thái PENDING -> BOUGHT; chỉ chấp nhận chuyển sang BOUGHT
+        if (!SalesManagementConstants.STATUS_ORDER_BOUGHT.equals(status)) {
+            throw new InvalidException(MessageConstants.INVALID_ORDER_STATUS);
+        }
+        ShoppingCart shoppingCart = checkExistOrderProduct(idOrderProduct);
+        if (!Objects.equals(shoppingCart.getIdUser(), idUser)) {
+            throw new InvalidException(MessageConstants.ORDER_IS_NOT_OF_USE);
+        }
+        // Giỏ đã được thanh toán (qua create-payment) thì coi như thành công
+        if (SalesManagementConstants.STATUS_ORDER_BOUGHT.equals(shoppingCart.getStatus())) return;
+        Map<Long, Integer> productIdAndQuantity = getQuantityInCartByProduct(shoppingCart);
+        if (productIdAndQuantity.isEmpty()) {
+            throw new InvalidException(MessageConstants.CART_IS_EMPTY);
+        }
+        validateStock(productIdAndQuantity,
+                productService.findAllByIdProductIn(new ArrayList<>(productIdAndQuantity.keySet())));
+    }
+
+    /**
+     * Kiểm tra mọi sản phẩm trong giỏ còn tồn tại, còn bán và đủ hàng.
+     */
+    private void validateStock(Map<Long, Integer> productIdAndQuantity, Set<Product> productSet) {
+        if (productSet.size() != productIdAndQuantity.size()) {
+            throw new InvalidException(MessageConstants.NOT_FOUND_PRODUCT);
+        }
+        for (Product product : productSet) {
+            if (!isSellable(product)) {
+                throw new InvalidException(MessageConstants.PRODUCT_NOT_AVAILABLE + ": " + product.getProductName());
+            }
+            int value = productIdAndQuantity.get(product.getIdProduct());
+            if (product.getQuantity() < value) {
+                throw new InvalidException(MessageConstants.QUANTITY_EXCEEDS_STOCK + ": " + product.getProductName());
+            }
+        }
     }
 
     @Override
-    public void changeStatus(Long idOrderProduct, Long idUser, String status) {
-        ShoppingCart shoppingCart = checkExistOrderProduct(idOrderProduct);
-        if (!shoppingCart.getIdUser().equals(idUser)) {
-            throw new InvalidException(MessageConstants.ORDER_IS_NOT_OF_USE);
+    @Transactional
+    public String checkoutForOrder(Long idShoppingCart, Long idUser) {
+        ShoppingCart shoppingCart = checkCartOfUser(idShoppingCart, idUser);
+        if (getQuantityInCartByProduct(shoppingCart).isEmpty()) {
+            throw new InvalidException(MessageConstants.CART_IS_EMPTY);
         }
-        if (SalesManagementConstants.STATUS_ORDER_BOUGHT.equals(shoppingCart.getStatus())) {
-            throw new InvalidException(MessageConstants.ORDER_HAS_BEEN_COMPLETED);
+        // Giỏ PENDING thì thanh toán (trừ kho, chốt giá); giỏ BOUGHT có từ trước (khi change-status còn trừ kho) thì dùng lại
+        if (!SalesManagementConstants.STATUS_ORDER_BOUGHT.equals(shoppingCart.getStatus())) {
+            checkout(shoppingCart);
         }
-        shoppingCart.setStatus(status);
-        shoppingCart.setUpdatedAt(new Date());
-        shoppingCartRepository.save(shoppingCart);
-
-        List<ShoppingCartDetail> productDetails = shoppingCart.getProductDetails();
-        List<ShoppingCartDetail> productInCart = productDetails.stream()
-                .filter(item -> ShoppingCartDetailStatus.IN_CART.equals(item.getStatus())).toList();
-        List<Long> productIdList = productDetails.stream()
+        // Tổng tiền tính theo giá đã chốt trong từng dòng chi tiết
+        BigDecimal total = shoppingCart.getProductDetails().stream()
                 .filter(item -> ShoppingCartDetailStatus.IN_CART.equals(item.getStatus()))
-                .map(ShoppingCartDetail::getIdProduct).distinct().toList();
-        Map<Long, Integer> productIdAndQuantity = new HashMap<>();
-        for (ShoppingCartDetail shoppingCartDetail : productInCart) {
-            if (productIdAndQuantity.containsKey(shoppingCartDetail.getIdProduct())) {
-                // Nếu có, cộng dồn giá trị
-                productIdAndQuantity.put(shoppingCartDetail.getIdProduct(), productIdAndQuantity.get(shoppingCartDetail.getIdProduct()) + shoppingCartDetail.getQuantity());
-            } else {
-                // Nếu chưa, thêm mới
-                productIdAndQuantity.put(shoppingCartDetail.getIdProduct(), shoppingCartDetail.getQuantity());
-            }
+                .map(item -> toBigDecimal(item.getPrice()).multiply(BigDecimal.valueOf(item.getQuantity())))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return String.valueOf(total);
+    }
+
+    /**
+     * Thanh toán giỏ PENDING: kiểm tra sản phẩm còn bán và đủ hàng, trừ kho,
+     * chốt giá vào từng dòng chi tiết rồi chuyển giỏ sang BOUGHT.
+     */
+    private void checkout(ShoppingCart shoppingCart) {
+        Map<Long, Integer> productIdAndQuantity = getQuantityInCartByProduct(shoppingCart);
+        if (productIdAndQuantity.isEmpty()) {
+            throw new InvalidException(MessageConstants.CART_IS_EMPTY);
         }
-        Set<Product> productSet = productService.findAllByIdProductIn(productIdList);
+
+        // Khoá các dòng sản phẩm: giao dịch khác muốn trừ cùng sản phẩm phải chờ, rồi đọc lại tồn kho mới nhất
+        Set<Product> productSet = productService.findAllByIdProductInForUpdate(new ArrayList<>(productIdAndQuantity.keySet()));
+        // Kiểm tra tất cả sản phẩm còn bán và đủ hàng trước khi trừ kho
+        validateStock(productIdAndQuantity, productSet);
+        Date now = new Date();
+        Map<Long, String> priceByProduct = new HashMap<>();
         for (Product product : productSet) {
-            Long productId = product.getIdProduct();
-            Optional<Integer> optionalValue = productIdAndQuantity.entrySet()
-                    .stream()
-                    .filter(item -> item.getKey().equals(productId))
-                    .map(Map.Entry::getValue)
-                    .findFirst();
-            if (optionalValue.isPresent()) {
-                int value = optionalValue.get();
-                product.setQuantity(product.getQuantity() - value);
-                if (product.getQuantity() <= 0) {
-                    product.setOutOfStock(true);
-                }
-            }
+            int value = productIdAndQuantity.get(product.getIdProduct());
+            product.setQuantity(product.getQuantity() - value);
+            product.setOutOfStock(product.getQuantity() <= 0);
+            product.setUpdatedAt(now);
+            priceByProduct.put(product.getIdProduct(), product.getPrice());
+        }
+        productService.saveAll(productSet);
+
+        // Chốt giá tại thời điểm thanh toán vào từng dòng chi tiết
+        shoppingCart.getProductDetails().stream()
+                .filter(item -> ShoppingCartDetailStatus.IN_CART.equals(item.getStatus()))
+                .forEach(item -> {
+                    item.setPrice(priceByProduct.get(item.getIdProduct()));
+                    item.setUpdatedAt(now);
+                });
+        shoppingCart.setStatus(SalesManagementConstants.STATUS_ORDER_BOUGHT);
+        shoppingCart.setUpdatedAt(now);
+        shoppingCartRepository.save(shoppingCart);
+    }
+
+    @Override
+    @Transactional
+    public void restoreStock(Long idShoppingCart) {
+        ShoppingCart shoppingCart = checkExistOrderProduct(idShoppingCart);
+        // Chỉ giỏ đã thanh toán (đã trừ kho) mới cần hoàn kho
+        if (!SalesManagementConstants.STATUS_ORDER_BOUGHT.equals(shoppingCart.getStatus())) return;
+        Map<Long, Integer> productIdAndQuantity = getQuantityInCartByProduct(shoppingCart);
+        if (productIdAndQuantity.isEmpty()) return;
+        Set<Product> productSet = productService.findAllByIdProductInForUpdate(new ArrayList<>(productIdAndQuantity.keySet()));
+        Date now = new Date();
+        for (Product product : productSet) {
+            product.setQuantity(product.getQuantity() + productIdAndQuantity.get(product.getIdProduct()));
+            product.setOutOfStock(product.getQuantity() <= 0);
+            product.setUpdatedAt(now);
         }
         productService.saveAll(productSet);
     }

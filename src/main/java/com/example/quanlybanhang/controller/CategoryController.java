@@ -1,7 +1,10 @@
 package com.example.quanlybanhang.controller;
 
+import com.example.quanlybanhang.exeption.InvalidException;
 import com.example.quanlybanhang.models.Category;
 import com.example.quanlybanhang.repository.CategoryRepository;
+import com.example.quanlybanhang.repository.ProductRepository;
+import com.example.quanlybanhang.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.HttpStatus;
@@ -12,7 +15,6 @@ import org.springframework.web.bind.annotation.*;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
-import java.util.Optional;
 
 @RestController
 @CrossOrigin("*")
@@ -20,7 +22,11 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class CategoryController {
 
+    private static final int CONTENT_MAX_LENGTH = 100;
+
     private final CategoryRepository categoryRepository;
+    private final ProductRepository productRepository;
+    private final UserService userService;
 
     @GetMapping("/get-all-category")
     public ResponseEntity<Object> getAllCategory() {
@@ -30,30 +36,50 @@ public class CategoryController {
     }
 
     @PostMapping("/create-category")
-    public ResponseEntity<Object> createCategory(@RequestBody Category category) {
-        if (StringUtils.isNotEmpty(category.getContent())) {
-            category.setContent(category.getContent().trim());
-        }
+    public ResponseEntity<Object> createCategory(@RequestBody Category category, @RequestParam Long idUser) {
+        userService.checkRoleAdmin(idUser);
+        category.setId(null);
+        category.setContent(validateContent(category.getContent()));
         category.setCreatedAt(new Date());
         categoryRepository.save(category);
         return new ResponseEntity<>(HttpStatus.CREATED);
     }
 
     @DeleteMapping("/delete-category")
-    public ResponseEntity<Object> deleteCategory(@RequestParam Long idCategory) {
-        categoryRepository.deleteById(idCategory);
+    public ResponseEntity<Object> deleteCategory(@RequestParam Long idCategory, @RequestParam Long idUser) {
+        userService.checkRoleAdmin(idUser);
+        Category category = checkExistCategory(idCategory);
+        if (productRepository.countActiveByIdCategory(idCategory) > 0) {
+            throw new InvalidException("Danh mục vẫn còn sản phẩm, không thể xoá");
+        }
+        categoryRepository.delete(category);
         return new ResponseEntity<>(HttpStatus.OK);
     }
 
     @PostMapping("/update-category")
-    public ResponseEntity<Object> updateCategory(@RequestParam Long idCategory, @RequestBody Category category) {
-        Optional<Category> categoryOptional = categoryRepository.findById(idCategory);
-        if (categoryOptional.isPresent()) {
-            categoryOptional.get().setContent(category.getContent());
-            categoryOptional.get().setUpdatedAt(new Date());
-            categoryRepository.save(categoryOptional.get());
-            return new ResponseEntity<>(HttpStatus.OK);
+    public ResponseEntity<Object> updateCategory(@RequestParam Long idCategory, @RequestBody Category category,
+                                                 @RequestParam Long idUser) {
+        userService.checkRoleAdmin(idUser);
+        Category existCategory = checkExistCategory(idCategory);
+        existCategory.setContent(validateContent(category.getContent()));
+        existCategory.setUpdatedAt(new Date());
+        categoryRepository.save(existCategory);
+        return new ResponseEntity<>(HttpStatus.OK);
+    }
+
+    private Category checkExistCategory(Long idCategory) {
+        return categoryRepository.findById(idCategory)
+                .orElseThrow(() -> new InvalidException("Không tìm thấy danh mục"));
+    }
+
+    private String validateContent(String content) {
+        if (StringUtils.isBlank(content)) {
+            throw new InvalidException("Tên danh mục không được để trống");
         }
-        return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
+        String trimmed = content.trim();
+        if (trimmed.length() > CONTENT_MAX_LENGTH) {
+            throw new InvalidException("Tên danh mục không quá " + CONTENT_MAX_LENGTH + " kí tự");
+        }
+        return trimmed;
     }
 }

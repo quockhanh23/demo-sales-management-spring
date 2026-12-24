@@ -22,6 +22,7 @@ public class OrderPayment {
     @NotNull
     private Long idUser;
     @NotNull
+    @Column(unique = true) // mỗi giỏ hàng chỉ tạo được 1 đơn
     private Long idShoppingCart;
     @NotNull
     private Long idAddress;

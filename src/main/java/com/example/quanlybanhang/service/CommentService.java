@@ -15,7 +15,7 @@ public interface CommentService {
 
     void save(Comment comment);
 
-    void delete(Long id);
+    void delete(Long id, Long idUser);
 
     Comment createComment(CommentDTO commentDTO);
 

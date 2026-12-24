@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.RandomStringUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 import java.util.Date;
@@ -20,6 +21,8 @@ import java.util.Optional;
 @Service
 @RequiredArgsConstructor
 public class UserServiceImpl implements UserService {
+
+    private static final String INVALID_PHONE_MESSAGE = "Số điện thoại phải gồm đúng 10 chữ số";
 
     private final UserRepository userRepository;
 
@@ -39,7 +42,7 @@ public class UserServiceImpl implements UserService {
         if (user.isEmpty()) {
             throw new InvalidException(MessageConstants.NOT_FOUND_USER);
         }
-        if (!user.get().getPassword().equals(password)) {
+        if (StringUtils.isEmpty(password) || !password.equals(user.get().getPassword())) {
             throw new InvalidException(MessageConstants.WRONG_PASS);
         }
     }
@@ -55,7 +58,7 @@ public class UserServiceImpl implements UserService {
         if (user.isEmpty()) {
             throw new InvalidException(MessageConstants.NOT_FOUND_USER);
         }
-        if (!user.get().getPin().equals(pin)) {
+        if (StringUtils.isEmpty(pin) || !pin.equals(user.get().getPin())) {
             throw new InvalidException("Sai mã pin");
         }
         User userResponse = new User();
@@ -88,8 +91,8 @@ public class UserServiceImpl implements UserService {
     @Override
     public UserDTO updateInformation(UserDTO userUpdate, Long idUser) {
         User user = checkExistUser(idUser);
-        if (userUpdate.getPhone().length() != 10) {
-            throw new InvalidException("Số điện thoại chỉ có 10 số thôi");
+        if (StringUtils.isNotEmpty(userUpdate.getPhone()) && !isValidPhone(userUpdate.getPhone())) {
+            throw new InvalidException(INVALID_PHONE_MESSAGE);
         }
         if (!StringUtils.isEmpty(userUpdate.getFullName()) && userUpdate.getFullName().length() > 100) {
             throw new InvalidException("Họ tên vượt quá 100 kí tự");
@@ -130,17 +133,18 @@ public class UserServiceImpl implements UserService {
         if (userOptional.isPresent()) {
             throw new InvalidException("Tên đăng nhập đã tồn tại");
         }
-        if (user.getPassword().length() > 32 || user.getPassword().length() < 6) {
+        if (StringUtils.isEmpty(user.getPassword())
+                || user.getPassword().length() > 32 || user.getPassword().length() < 6) {
             throw new InvalidException("Mật khẩu phải lớn hơn 6 hoặc nhỏ hơn 32 kí tự");
         }
         if (!user.getPassword().equals(user.getConfirmPassword())) {
             throw new InvalidException("Xác nhận lại mật khẩu không đúng");
         }
-        if (user.getPhone().length() != 10) {
-            throw new InvalidException("Số điện thoại chỉ có 10 số thôi");
+        if (!isValidPhone(user.getPhone())) {
+            throw new InvalidException(INVALID_PHONE_MESSAGE);
         }
-        if (user.getPin().length() != 8) {
-            throw new InvalidException("Số pin chỉ có 8 số");
+        if (StringUtils.isEmpty(user.getPin()) || !user.getPin().matches("\\d{8}")) {
+            throw new InvalidException("Mã pin phải gồm đúng 8 chữ số");
         }
         if (StringUtils.isEmpty(user.getFullName())) {
             throw new InvalidException("Bạn chưa nhập họ tên đầy đủ");
@@ -149,12 +153,20 @@ public class UserServiceImpl implements UserService {
             throw new InvalidException("Họ tên vượt quá 100 kí tự");
         }
         user.setStatus(SalesManagementConstants.STATUS_ACTIVE);
+        // Đăng ký công khai luôn là người mua, không cho tự gán quyền admin
         user.setRole(SalesManagementConstants.ROLE_BUYER);
-        if (user.getRole().equals(SalesManagementConstants.ROLE_ADMIN)) {
-            user.setRole(SalesManagementConstants.ROLE_ADMIN);
-        }
+        user.setId(null);
         user.setCreatedAt(new Date());
-        userRepository.save(user);
+        try {
+            userRepository.save(user);
+        } catch (DataIntegrityViolationException e) {
+            // 2 request đăng ký cùng username đồng thời: request sau bị ràng buộc unique chặn lại
+            throw new InvalidException("Tên đăng nhập đã tồn tại");
+        }
+    }
+
+    private boolean isValidPhone(String phone) {
+        return StringUtils.isNotEmpty(phone) && phone.matches("\\d{10}");
     }
 
     @Override
@@ -178,12 +190,35 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    public void checkOwnerOrAdmin(Long idUser, Long idOwner) {
+        User user = checkExistUser(idUser);
+        if (!idUser.equals(idOwner) && !SalesManagementConstants.ROLE_ADMIN.equals(user.getRole())) {
+            throw new InvalidException("Bạn không có quyền truy cập dữ liệu này");
+        }
+    }
+
+    @Override
+    public User checkActiveUser(Long idUser) {
+        User user = checkExistUser(idUser);
+        if (SalesManagementConstants.STATUS_USER_BANED.equals(user.getStatus())) {
+            throw new InvalidException(MessageConstants.USER_HAS_BANED);
+        }
+        return user;
+    }
+
+    @Override
     public void banUser(Long idAdmin, Long idUser) {
         User admin = checkExistUser(idAdmin);
         if (!SalesManagementConstants.ROLE_ADMIN.equals(admin.getRole())) {
             throw new InvalidException(MessageConstants.NOT_ADMIN);
         }
+        if (idAdmin.equals(idUser)) {
+            throw new InvalidException("Không thể tự cấm chính mình");
+        }
         User user = checkExistUser(idUser);
+        if (SalesManagementConstants.ROLE_ADMIN.equals(user.getRole())) {
+            throw new InvalidException("Không thể cấm tài khoản admin");
+        }
         user.setStatus(SalesManagementConstants.STATUS_USER_BANED);
         userRepository.save(user);
     }

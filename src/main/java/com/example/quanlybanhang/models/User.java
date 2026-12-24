@@ -1,5 +1,6 @@
 package com.example.quanlybanhang.models;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -19,8 +20,11 @@ public class User {
     private Long id;
     @Column(unique = true, length = 50)
     private String username;
+    // WRITE_ONLY: vẫn nhận từ request (đăng ký, đăng nhập) nhưng không bao giờ trả ra JSON
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     @Column(length = 40)
     private String password;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     @Column(length = 40)
     private String confirmPassword;
     @Column(length = 100)
@@ -28,6 +32,7 @@ public class User {
     private Date dateOfBirth;
     @Column(length = 20)
     private String phone;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     @Column(length = 20)
     private String pin;
     @Column(length = 20)

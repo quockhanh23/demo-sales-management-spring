@@ -12,7 +12,7 @@ public interface AddressService {
 
     Address getDetailAddress(Long idAddress);
 
-    void deleteAddress(Long idAddress);
+    void deleteAddress(Long idUser, Long idAddress);
 
     List<Address> getAllByIdUser(Long idUser);
 }

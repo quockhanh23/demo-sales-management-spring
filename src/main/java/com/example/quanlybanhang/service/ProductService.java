@@ -22,6 +22,11 @@ public interface ProductService {
 
     Set<Product> findAllByIdProductIn(List<Long> id);
 
+    /**
+     * Lấy và khoá dòng sản phẩm (phải gọi trong transaction) để trừ / hoàn kho an toàn.
+     */
+    Set<Product> findAllByIdProductInForUpdate(List<Long> id);
+
     void validateProduct(Product product);
 
     Product checkExistProduct(Long idProduct);

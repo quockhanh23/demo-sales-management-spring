@@ -1,6 +1,7 @@
 package com.example.quanlybanhang.controller;
 
 import com.example.quanlybanhang.constant.MessageConstants;
+import com.example.quanlybanhang.constant.SalesManagementConstants;
 import com.example.quanlybanhang.dto.ResetPassword;
 import com.example.quanlybanhang.dto.UserDTO;
 import com.example.quanlybanhang.exeption.InvalidException;
@@ -11,6 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
 import java.util.Optional;
 
 @RestController
@@ -27,11 +29,21 @@ public class UserController {
         return new ResponseEntity<>(user, HttpStatus.CREATED);
     }
 
+    /**
+     * Đổi trạng thái user (ACTIVE / BANED). Chỉ admin được phép, dùng chung logic với /api/admin/user-action.
+     */
     @GetMapping("/changeStatus")
-    public ResponseEntity<Object> changeStatus(@RequestParam Long idUser, @RequestParam String status) {
-        Optional<User> userOptional = userService.findById(idUser);
-        userOptional.ifPresent(user -> user.setStatus(status));
-        return new ResponseEntity<>(userOptional, HttpStatus.OK);
+    public ResponseEntity<Object> changeStatus(@RequestParam Long idAdmin,
+                                               @RequestParam Long idUser,
+                                               @RequestParam String status) {
+        if (SalesManagementConstants.STATUS_ACTIVE.equalsIgnoreCase(status)) {
+            userService.unbanUser(idAdmin, idUser);
+        } else if (SalesManagementConstants.STATUS_USER_BANED.equalsIgnoreCase(status)) {
+            userService.banUser(idAdmin, idUser);
+        } else {
+            throw new InvalidException("Trạng thái không hợp lệ");
+        }
+        return new ResponseEntity<>(HttpStatus.OK);
     }
 
     @GetMapping("/getInformation")
@@ -52,7 +64,9 @@ public class UserController {
 
     @PutMapping("/reset-password")
     public ResponseEntity<Object> resetPassword(@RequestBody ResetPassword user) {
-        return new ResponseEntity<>(userService.resetPassword(user.getUsername(), user.getPin()), HttpStatus.OK);
+        // User ẩn password khi trả JSON, nên trả riêng mật khẩu mới (giữ tên trường "password")
+        String newPassword = userService.resetPassword(user.getUsername(), user.getPin()).getPassword();
+        return new ResponseEntity<>(Map.of("password", newPassword), HttpStatus.OK);
     }
 
     @PutMapping("/change-password")

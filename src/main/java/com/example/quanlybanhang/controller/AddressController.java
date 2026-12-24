@@ -54,6 +54,7 @@ public class AddressController {
     public ResponseEntity<Object> createAddress(@RequestParam Long idUser,
                                                 @RequestBody Address address) {
         userService.checkExistUser(idUser);
+        address.setIdUser(idUser);
         addressService.createAddress(address);
         return new ResponseEntity<>(HttpStatus.OK);
     }
@@ -68,7 +69,7 @@ public class AddressController {
     @DeleteMapping("/delete-address")
     public ResponseEntity<Object> deleteAddress(@RequestParam Long idUser, @RequestParam Long idAddress) {
         userService.checkExistUser(idUser);
-        addressService.deleteAddress(idAddress);
+        addressService.deleteAddress(idUser, idAddress);
         return new ResponseEntity<>(HttpStatus.OK);
     }
 

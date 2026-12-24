@@ -9,7 +9,7 @@ public interface OrderPaymentService {
 
     OrderPayment createOrderPayment(OrderPayment orderPayment);
 
-    OrderPayment updateStatusOrderPayment(Long idOrderPayment, OrderPaymentStatus status);
+    OrderPayment updateStatusOrderPayment(Long idOrderPayment, OrderPaymentStatus status, Long idUser);
 
     OrderPayment getDetailOrderPayment(Long idOrderPayment);
 

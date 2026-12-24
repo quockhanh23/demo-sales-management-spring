@@ -31,8 +31,9 @@ public class OrderPaymentController {
 
     @PutMapping("/update-status-payment")
     public ResponseEntity<Object> updateStatusPayment(@RequestParam Long idOrderPayment,
-                                                      @RequestParam OrderPaymentStatus status) {
-        OrderPayment orderPaymentResponse = orderPaymentService.updateStatusOrderPayment(idOrderPayment, status);
+                                                      @RequestParam OrderPaymentStatus status,
+                                                      @RequestParam Long idUser) {
+        OrderPayment orderPaymentResponse = orderPaymentService.updateStatusOrderPayment(idOrderPayment, status, idUser);
         return new ResponseEntity<>(orderPaymentResponse, HttpStatus.OK);
     }
 
@@ -46,7 +47,8 @@ public class OrderPaymentController {
 
     @GetMapping("/get-all-payment")
     public ResponseEntity<Object> getAllOrderPaymentByOrderPaymentStatus
-            (@RequestParam(required = false) OrderPaymentStatus orderPaymentStatus) {
+            (@RequestParam Long idUser, @RequestParam(required = false) OrderPaymentStatus orderPaymentStatus) {
+        userService.checkRoleAdmin(idUser);
         List<OrderPayment> orderPaymentList = orderPaymentService
                 .getAllOrderPaymentByOrderPaymentStatus(orderPaymentStatus);
         return new ResponseEntity<>(orderPaymentList, HttpStatus.OK);
@@ -54,15 +56,16 @@ public class OrderPaymentController {
 
     @GetMapping("/get-detail-order-payment")
     public ResponseEntity<Object> getDetailOrderPayment(@RequestParam Long idUser, @RequestParam Long idOrderPayment) {
-        userService.checkExistUser(idUser);
         OrderPayment orderPayment = orderPaymentService.getDetailOrderPayment(idOrderPayment);
+        userService.checkOwnerOrAdmin(idUser, orderPayment.getIdUser());
         return new ResponseEntity<>(orderPayment, HttpStatus.OK);
     }
 
     @GetMapping("/get-all-history-order-payment")
     public ResponseEntity<Object> getAllHistoryOfOrderPayment
             (@RequestParam Long idUser, @RequestParam Long idOrderPayment) {
-        userService.checkExistUser(idUser);
+        OrderPayment orderPayment = orderPaymentService.getDetailOrderPayment(idOrderPayment);
+        userService.checkOwnerOrAdmin(idUser, orderPayment.getIdUser());
         List<OrderPaymentHistory> orderPaymentHistories = orderPaymentHistoryRepository
                 .getAllByIdOrderPayment(idOrderPayment);
         return new ResponseEntity<>(orderPaymentHistories, HttpStatus.OK);

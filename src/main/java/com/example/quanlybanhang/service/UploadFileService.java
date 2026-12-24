@@ -36,7 +36,8 @@ public class UploadFileService {
 
     public String convertFileName(String fileName) {
         if (null == fileName) return "";
-        String fileExtension = fileName.substring(fileName.lastIndexOf("."));
+        int dotIndex = fileName.lastIndexOf('.');
+        String fileExtension = dotIndex >= 0 ? fileName.substring(dotIndex) : "";
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy_MM_dd_HHmmss");
         return sdf.format(new Date()) + fileExtension;
     }

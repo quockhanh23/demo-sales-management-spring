@@ -1,5 +1,7 @@
 package com.example.quanlybanhang.service.impl;
 
+import com.example.quanlybanhang.constant.MessageConstants;
+import com.example.quanlybanhang.constant.SalesManagementConstants;
 import com.example.quanlybanhang.dto.CommentDTO;
 import com.example.quanlybanhang.exeption.InvalidException;
 import com.example.quanlybanhang.models.Comment;
@@ -19,6 +21,8 @@ import java.util.*;
 @Service
 @RequiredArgsConstructor
 public class CommentServiceImpl implements CommentService {
+
+    private static final int COMMENT_MAX_LENGTH = 500;
 
     private final CommentRepository commentRepository;
     private final UserService userService;
@@ -52,24 +56,31 @@ public class CommentServiceImpl implements CommentService {
     }
 
     @Override
-    public void delete(Long id) {
+    public void delete(Long id, Long idUser) {
         if (null == id) {
             throw new InvalidException("id null");
         }
-        commentRepository.deleteById(id);
+        Comment comment = commentRepository.findById(id)
+                .orElseThrow(() -> new InvalidException("Không tìm thấy bình luận"));
+        // Chỉ người viết bình luận hoặc admin được xoá
+        userService.checkOwnerOrAdmin(idUser, comment.getUser() == null ? null : comment.getUser().getId());
+        commentRepository.delete(comment);
     }
 
     @Override
     public Comment createComment(CommentDTO commentDTO) {
         validateComment(commentDTO);
         User user = userService.checkExistUser(commentDTO.getIdUser());
+        if (SalesManagementConstants.STATUS_USER_BANED.equals(user.getStatus())) {
+            throw new InvalidException(MessageConstants.USER_HAS_BANED);
+        }
         Optional<Product> productOptional = productService.findById(commentDTO.getIdProduct());
-        if (productOptional.isEmpty()) {
-            throw new InvalidException("không tìm thấy người dùng hoặc sản phẩm");
+        if (productOptional.isEmpty() || productOptional.get().isDelete()) {
+            throw new InvalidException(MessageConstants.NOT_FOUND_PRODUCT);
         }
         Comment comment = new Comment();
         comment.setCreatedAt(new Date());
-        comment.setContent(commentDTO.getContent());
+        comment.setContent(commentDTO.getContent().trim());
         comment.setProduct(productOptional.get());
         comment.setUser(user);
         return comment;
@@ -79,8 +90,11 @@ public class CommentServiceImpl implements CommentService {
         if (null == commentDTO.getIdProduct() || null == commentDTO.getIdUser()) {
             throw new InvalidException("không có id người dùng hoặc id sản phẩm");
         }
-        if (StringUtils.isEmpty(commentDTO.getContent())) {
+        if (StringUtils.isBlank(commentDTO.getContent())) {
             throw new InvalidException("Không có nội dung bình luận");
+        }
+        if (commentDTO.getContent().trim().length() > COMMENT_MAX_LENGTH) {
+            throw new InvalidException("Bình luận không quá " + COMMENT_MAX_LENGTH + " kí tự");
         }
     }
 }

@@ -1,15 +1,22 @@
 package com.example.quanlybanhang.service.impl;
 
+import com.example.quanlybanhang.common.OrderPaymentStatus;
+import com.example.quanlybanhang.common.ShoppingCartDetailStatus;
 import com.example.quanlybanhang.exeption.InvalidException;
+import com.example.quanlybanhang.repository.OrderPaymentRepository;
 import com.example.quanlybanhang.models.ProductRating;
 import com.example.quanlybanhang.repository.ProductRatingRepository;
 import com.example.quanlybanhang.service.ProductRatingService;
+import com.example.quanlybanhang.service.ProductService;
+import com.example.quanlybanhang.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 @Service
@@ -17,6 +24,9 @@ import java.util.Optional;
 public class ProductRatingServiceImpl implements ProductRatingService {
 
     private final ProductRatingRepository productRatingRepository;
+    private final OrderPaymentRepository orderPaymentRepository;
+    private final UserService userService;
+    private final ProductService productService;
 
     @Override
     public Optional<ProductRating> findById(Long id) {
@@ -49,22 +59,26 @@ public class ProductRatingServiceImpl implements ProductRatingService {
 
     @Override
     public ProductRating initStar(Long idUser, Long idProduct, String type) {
-        String[] rangeOfType = {"1", "2", "3", "4", "5"};
-        int count = 0;
-        for (String s : rangeOfType) {
-            if (type.equals(s)) {
-                break;
-            } else {
-                count++;
-            }
-        }
-        if (count == 5) {
+        if (!List.of("1", "2", "3", "4", "5").contains(type)) {
             throw new InvalidException("Chỉ có thể đánh giá từ 1 đến 5 sao");
         }
-        ProductRating productRating = new ProductRating();
+        userService.checkActiveUser(idUser);
+        productService.checkExistProduct(idProduct);
+        // Chỉ được đánh giá khi đã mua xong: có đơn giao thành công chứa sản phẩm này
+        long deliveredOrders = orderPaymentRepository.countOrderContainsProduct(idUser, idProduct,
+                ShoppingCartDetailStatus.IN_CART, OrderPaymentStatus.DELIVERY_SUCCESSFUL);
+        if (deliveredOrders == 0) {
+            throw new InvalidException("Bạn chỉ có thể đánh giá sản phẩm sau khi đã nhận hàng");
+        }
+        // Mỗi user chỉ có 1 đánh giá cho 1 sản phẩm: đánh giá lại thì cập nhật số sao
+        ProductRating productRating = findStarByUserAndProduct(idUser, idProduct);
+        if (Objects.isNull(productRating)) {
+            productRating = new ProductRating();
+            productRating.setProductId(idProduct);
+            productRating.setIdUser(idUser);
+        }
         productRating.setNumberOfRate(type);
-        productRating.setProductId(idProduct);
-        productRating.setIdUser(idUser);
+        productRating.setCreatedAt(new Date());
         return productRating;
     }
 

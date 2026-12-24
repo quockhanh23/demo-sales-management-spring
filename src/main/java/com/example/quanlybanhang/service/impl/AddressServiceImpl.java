@@ -8,11 +8,13 @@ import com.example.quanlybanhang.service.AddressService;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 @Service
@@ -23,6 +25,9 @@ public class AddressServiceImpl implements AddressService {
 
     @Override
     public void createAddress(Address address) {
+        if (Objects.isNull(address.getIdUser())) {
+            throw new InvalidException("Không tìm thấy idUser");
+        }
         if (StringUtils.isEmpty(address.getProvince())) {
             throw new InvalidException("Bạn chưa nhập địa chỉ Tỉnh/Thành Phố");
         }
@@ -32,29 +37,38 @@ public class AddressServiceImpl implements AddressService {
         if (StringUtils.isEmpty(address.getWard())) {
             throw new InvalidException("Bạn chưa nhập địa chỉ Phường/Xã");
         }
-        if (StringUtils.isEmpty(address.getAddress())) {
+        if (StringUtils.isBlank(address.getAddress())) {
             throw new InvalidException("Bạn chưa nhập địa chỉ cụ thể");
         }
-        List<Address> addressList = getAllByIdUser(address.getIdUser());
-        if (CollectionUtils.isEmpty(addressList)) {
-            address.setInUse(true);
+        if (address.getProvince().length() > 150 || address.getDistrict().length() > 150
+                || address.getWard().length() > 150) {
+            throw new InvalidException("Tỉnh/Thành Phố, Quận/Huyện, Phường/Xã không quá 150 kí tự");
         }
-        address.setInUse(false);
+        if (address.getAddress().length() > 300) {
+            throw new InvalidException("Địa chỉ cụ thể không quá 300 kí tự");
+        }
+        address.setId(null);
+        List<Address> addressList = getAllByIdUser(address.getIdUser());
+        // Địa chỉ đầu tiên của user được chọn làm mặc định
+        address.setInUse(CollectionUtils.isEmpty(addressList));
         address.setCreatedAt(new Date());
         address.setStatus(AddressStatus.ACTIVE);
         addressRepository.save(address);
     }
 
     @Override
+    @Transactional
     public void selectAddress(Long idUser, Long idAddress) {
+        Address address = getAddressOfUser(idUser, idAddress);
         List<Address> addressList = getAllByIdUser(idUser);
-        if (!CollectionUtils.isEmpty(addressList)) {
-            addressList.forEach(item -> item.setInUse(false));
-        }
-        Address address = getDetailAddress(idAddress);
-        address.setInUse(true);
-        address.setUpdatedAt(new Date());
-        addressList.add(address);
+        Date now = new Date();
+        addressList.forEach(item -> {
+            boolean selected = item.getId().equals(address.getId());
+            if (!Objects.equals(item.getInUse(), selected)) {
+                item.setInUse(selected);
+                item.setUpdatedAt(now);
+            }
+        });
         addressRepository.saveAll(addressList);
     }
 
@@ -69,9 +83,10 @@ public class AddressServiceImpl implements AddressService {
     }
 
     @Override
-    public void deleteAddress(Long idAddress) {
-        Address address = getDetailAddress(idAddress);
+    public void deleteAddress(Long idUser, Long idAddress) {
+        Address address = getAddressOfUser(idUser, idAddress);
         address.setStatus(AddressStatus.INACTIVE);
+        address.setInUse(false);
         address.setUpdatedAt(new Date());
         addressRepository.save(address);
     }
@@ -81,5 +96,13 @@ public class AddressServiceImpl implements AddressService {
         List<Address> addressList = addressRepository.getAllByIdUserAndStatus(idUser, AddressStatus.ACTIVE);
         if (CollectionUtils.isEmpty(addressList)) addressList = new ArrayList<>();
         return addressList;
+    }
+
+    private Address getAddressOfUser(Long idUser, Long idAddress) {
+        Address address = getDetailAddress(idAddress);
+        if (!Objects.equals(address.getIdUser(), idUser) || AddressStatus.INACTIVE.equals(address.getStatus())) {
+            throw new InvalidException("Not found Address by Id: " + idAddress);
+        }
+        return address;
     }
 }

@@ -3,10 +3,13 @@ package com.example.quanlybanhang.controller;
 import com.example.quanlybanhang.dto.ProductDTO;
 import com.example.quanlybanhang.dto.ShoppingCartDTO;
 import com.example.quanlybanhang.service.ShoppingCartService;
+import com.example.quanlybanhang.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.io.IOException;
 
 @RestController
 @CrossOrigin("*")
@@ -15,6 +18,7 @@ import org.springframework.web.bind.annotation.*;
 public class ShoppingCartController {
 
     private final ShoppingCartService shoppingCartService;
+    private final UserService userService;
 
     @PostMapping("/add-to-cart")
     public ResponseEntity<Object> addToCart(@RequestParam Long idUser,
@@ -45,27 +49,17 @@ public class ShoppingCartController {
     }
 
     @GetMapping("/all-in-cart")
-    public ResponseEntity<Object> getAllProductInCart(@RequestParam Long idUser) {
-        ShoppingCartDTO getAllProductInCart;
-        try {
-            getAllProductInCart = shoppingCartService.getAllProductInCart(idUser);
-            return new ResponseEntity<>(getAllProductInCart, HttpStatus.OK);
-        } catch (Exception e) {
-            e.printStackTrace();
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
-        }
+    public ResponseEntity<Object> getAllProductInCart(@RequestParam Long idUser) throws IOException {
+        ShoppingCartDTO shoppingCartDTO = shoppingCartService.getAllProductInCart(idUser);
+        return new ResponseEntity<>(shoppingCartDTO, HttpStatus.OK);
     }
 
     @GetMapping("/get-detail-shopping-cart")
-    public ResponseEntity<Object> getDetailShoppingCartById(@RequestParam Long idShoppingCart) {
-        ShoppingCartDTO getAllProductInCart;
-        try {
-            getAllProductInCart = shoppingCartService.getAllProductInOrder(idShoppingCart);
-            return new ResponseEntity<>(getAllProductInCart, HttpStatus.OK);
-        } catch (Exception e) {
-            e.printStackTrace();
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
-        }
+    public ResponseEntity<Object> getDetailShoppingCartById(@RequestParam Long idShoppingCart,
+                                                            @RequestParam Long idUser) throws IOException {
+        userService.checkOwnerOrAdmin(idUser, shoppingCartService.checkExistOrderProduct(idShoppingCart).getIdUser());
+        ShoppingCartDTO shoppingCartDTO = shoppingCartService.getAllProductInOrder(idShoppingCart);
+        return new ResponseEntity<>(shoppingCartDTO, HttpStatus.OK);
     }
 
     @GetMapping("/change-status")
