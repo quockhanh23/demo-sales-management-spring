@@ -95,7 +95,7 @@ public class ProductController {
         }
         BeanUtils.copyProperties(product, productDTO);
         productDTO.setId(product.getIdProduct());
-        productDTO.setImage(CommonUtils.convertStringImageToByte(product.getImage()));
+        productDTO.setImageUrl(CommonUtils.convertToImageUrl(product.getImage()));
         return new ResponseEntity<>(productDTO, HttpStatus.OK);
     }
 }

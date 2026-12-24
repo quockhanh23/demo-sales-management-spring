@@ -50,6 +50,16 @@ public class AddressController {
         return new ResponseEntity<>(address, HttpStatus.OK);
     }
 
+    /**
+     * Lấy một địa chỉ theo id, kể cả địa chỉ đã xoá, để đơn hàng cũ vẫn hiển thị đúng nơi giao.
+     */
+    @GetMapping("/get-detail-address")
+    public ResponseEntity<Object> getDetailAddress(@RequestParam Long idUser, @RequestParam Long idAddress) {
+        Address address = addressService.getDetailAddress(idAddress);
+        userService.checkOwnerOrAdmin(idUser, address.getIdUser());
+        return new ResponseEntity<>(address, HttpStatus.OK);
+    }
+
     @PostMapping("/create-address")
     public ResponseEntity<Object> createAddress(@RequestParam Long idUser,
                                                 @RequestBody Address address) {

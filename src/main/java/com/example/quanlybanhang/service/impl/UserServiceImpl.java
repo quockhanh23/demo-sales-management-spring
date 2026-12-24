@@ -74,6 +74,10 @@ public class UserServiceImpl implements UserService {
     @Override
     public void changePassword(ResetPassword resetPassword, Long idUser) {
         User user = checkExistUser(idUser);
+        if (StringUtils.isEmpty(resetPassword.getOldPassword())
+                || !resetPassword.getOldPassword().equals(user.getPassword())) {
+            throw new InvalidException("Mật khẩu cũ không đúng");
+        }
         if (StringUtils.isEmpty(resetPassword.getNewPassword())) {
             throw new InvalidException("Bạn chưa nhập mật khẩu mới");
         } else if (resetPassword.getNewPassword().length() > 32 || resetPassword.getNewPassword().length() < 6) {

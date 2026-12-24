@@ -134,13 +134,15 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
         // Khoá dòng đơn hàng: 2 request huỷ / trả cùng lúc sẽ chạy lần lượt, request sau thấy trạng thái mới
         OrderPayment orderPayment = orderPaymentRepository.findByIdForUpdate(idOrderPayment)
                 .orElseThrow(() -> new InvalidException("Không tìm thấy Đơn hàng"));
-        // Admin được đổi mọi trạng thái; người mua chỉ được huỷ / trả đơn của chính mình
+        // Admin được đổi mọi trạng thái; người mua chỉ được huỷ / trả / xác nhận đã nhận đơn của chính mình
         User user = userService.checkExistUser(idUser);
         if (!SalesManagementConstants.ROLE_ADMIN.equals(user.getRole())) {
             if (!Objects.equals(orderPayment.getIdUser(), idUser)) {
                 throw new InvalidException(MessageConstants.ORDER_IS_NOT_OF_USE);
             }
-            if (!OrderPaymentStatus.ORDER_CANCELLED.equals(status) && !OrderPaymentStatus.ORDER_RETURN.equals(status)) {
+            if (!OrderPaymentStatus.ORDER_CANCELLED.equals(status)
+                    && !OrderPaymentStatus.ORDER_RETURN.equals(status)
+                    && !OrderPaymentStatus.DELIVERY_SUCCESSFUL.equals(status)) {
                 throw new InvalidException(MessageConstants.NOT_ADMIN);
             }
         }

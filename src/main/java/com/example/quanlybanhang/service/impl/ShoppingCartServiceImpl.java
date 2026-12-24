@@ -237,7 +237,7 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
             shoppingCartDetailDTO.setIdProduct(idProduct);
             shoppingCartDetailDTO.setProductName(product.getProductName());
             shoppingCartDetailDTO.setPrice(displayPrice);
-            shoppingCartDetailDTO.setImage(CommonUtils.convertStringImageToByte(product.getImage()));
+            shoppingCartDetailDTO.setImageUrl(CommonUtils.convertToImageUrl(product.getImage()));
             shoppingCartDetailDTO.setTotalPrice(String.valueOf(total));
             shoppingCartDetailDTO.setAvailable(available);
             if (available) {

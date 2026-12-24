@@ -83,12 +83,25 @@ public class AddressServiceImpl implements AddressService {
     }
 
     @Override
+    @Transactional
     public void deleteAddress(Long idUser, Long idAddress) {
         Address address = getAddressOfUser(idUser, idAddress);
+        boolean wasInUse = Boolean.TRUE.equals(address.getInUse());
         address.setStatus(AddressStatus.INACTIVE);
         address.setInUse(false);
         address.setUpdatedAt(new Date());
         addressRepository.save(address);
+        // Xoá địa chỉ mặc định thì chuyển mặc định sang địa chỉ còn lại đầu tiên
+        if (wasInUse) {
+            getAllByIdUser(idUser).stream()
+                    .filter(item -> !item.getId().equals(idAddress))
+                    .findFirst()
+                    .ifPresent(item -> {
+                        item.setInUse(true);
+                        item.setUpdatedAt(new Date());
+                        addressRepository.save(item);
+                    });
+        }
     }
 
     @Override

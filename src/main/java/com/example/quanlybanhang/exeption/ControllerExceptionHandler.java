@@ -5,6 +5,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 @ControllerAdvice
 public class ControllerExceptionHandler {
@@ -17,6 +18,15 @@ public class ControllerExceptionHandler {
         message.setDescription(request.getDescription(false));
         exception.printStackTrace();
         return new ResponseEntity<>(message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ErrorMessage> maxUploadSizeException(MaxUploadSizeExceededException exception, WebRequest request) {
+        ErrorMessage message = new ErrorMessage();
+        message.setStatusCode(HttpStatus.BAD_REQUEST.value());
+        message.setMessage("Ảnh vượt quá dung lượng tối đa 1MB");
+        message.setDescription(request.getDescription(false));
+        return new ResponseEntity<>(message, HttpStatus.BAD_REQUEST);
     }
 
     @ExceptionHandler(InvalidException.class)

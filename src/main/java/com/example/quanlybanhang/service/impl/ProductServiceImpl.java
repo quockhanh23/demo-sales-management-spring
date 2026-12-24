@@ -152,18 +152,27 @@ public class ProductServiceImpl implements ProductService {
             throw new InvalidException("Tham số stock chỉ nhận 1 (còn hàng) hoặc 0 (hết hàng)");
         }
         Page<Product> page;
+        String keyword = escapeLike(productName);
         if (StringUtils.isEmpty(productName)) {
             page = CommonConstant.IN_STOCK.equals(stock)
                     ? productRepository.getAllProductPage(pageable)
                     : productRepository.getAllProductPageOutStock(pageable);
         } else {
             page = CommonConstant.IN_STOCK.equals(stock)
-                    ? productRepository.getAllSearchProductPage(productName, pageable)
-                    : productRepository.getAllSearchProductPageOutStock(productName, pageable);
+                    ? productRepository.getAllSearchProductPage(keyword, pageable)
+                    : productRepository.getAllSearchProductPageOutStock(keyword, pageable);
         }
         List<Product> productList = page.getContent();
         List<ProductDTO> productDTOList = convertToProductDTO(productList);
         return new PageImpl<>(productDTOList, pageable, page.getTotalElements());
+    }
+
+    /**
+     * Ký tự %, _ và \ trong từ khoá phải được tìm đúng nghĩa đen, không phải ký tự đại diện của LIKE.
+     */
+    private String escapeLike(String keyword) {
+        if (keyword == null) return null;
+        return keyword.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
     private List<ProductDTO> convertToProductDTO(List<Product> productList) throws IOException {
@@ -171,7 +180,7 @@ public class ProductServiceImpl implements ProductService {
         if (!CollectionUtils.isEmpty(productList)) {
             for (Product product : productList) {
                 ProductDTO productDTO = new ProductDTO();
-                productDTO.setImage(CommonUtils.convertStringImageToByte(product.getImage()));
+                productDTO.setImageUrl(CommonUtils.convertToImageUrl(product.getImage()));
                 productDTO.setId(product.getIdProduct());
                 productDTO.setProductName(product.getProductName());
                 productDTO.setPrice(product.getPrice());

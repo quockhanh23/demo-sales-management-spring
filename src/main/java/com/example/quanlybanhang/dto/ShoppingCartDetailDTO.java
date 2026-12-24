@@ -16,7 +16,7 @@ public class ShoppingCartDetailDTO {
     private String productName;
     private String price;
     private String totalPrice;
-    private byte[] image;
+    private String imageUrl;
     /**
      * false khi sản phẩm trong giỏ đã bị xoá hoặc ngừng bán (không tính vào tổng tiền, không thể thanh toán).
      */

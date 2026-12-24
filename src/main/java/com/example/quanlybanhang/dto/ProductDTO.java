@@ -13,6 +13,6 @@ public class ProductDTO {
     private String description;
     private String price;
     private int quantity;
-    private byte[] image;
+    private String imageUrl;
     private boolean outOfStock;
 }
