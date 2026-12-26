@@ -24,12 +24,12 @@ public class UploadFileController {
 
     @PostMapping("/uploadInProject")
     public ResponseEntity<Object> uploadInProject(@RequestParam("file") MultipartFile image) {
-        String fileName = image.getOriginalFilename();
         uploadFileService.directoryCreateInProject();
-        fileName = uploadFileService.convertFileName(fileName);
         try {
+            byte[] content = image.getBytes();
+            String fileName = uploadFileService.createImageFileName(content);
             File uploadFile = new File(UploadFileConstant.SRC_IMAGE_PROJECT + fileName);
-            FileCopyUtils.copy(image.getBytes(), uploadFile);
+            FileCopyUtils.copy(content, uploadFile);
             return new ResponseEntity<>(uploadFile, HttpStatus.OK);
         } catch (IOException ex) {
             ex.printStackTrace();
@@ -39,11 +39,11 @@ public class UploadFileController {
 
     @PostMapping("/uploadInDriveStorage")
     public ResponseEntity<Object> uploadInDriveStorage(@RequestParam("file") MultipartFile image) {
-        String fileName = image.getOriginalFilename();
         uploadFileService.directoryCreateInHardDrive();
-        fileName = uploadFileService.convertFileName(fileName);
         try {
-            FileCopyUtils.copy(image.getBytes(), new File(UploadFileConstant.SRC_IMAGE_HARD_DRIVE + fileName));
+            byte[] content = image.getBytes();
+            String fileName = uploadFileService.createImageFileName(content);
+            FileCopyUtils.copy(content, new File(UploadFileConstant.SRC_IMAGE_HARD_DRIVE + fileName));
             return new ResponseEntity<>(HttpStatus.OK);
         } catch (IOException ex) {
             ex.printStackTrace();

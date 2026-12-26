@@ -10,8 +10,6 @@ public interface UserService {
 
     Optional<User> findById(Long id);
 
-    void delete(Long id);
-
     void checkLogin(String username, String password);
 
     Optional<User> findUserByUsername(String username);

@@ -82,7 +82,7 @@ public class AddressServiceImpl implements AddressService {
     public Address getDetailAddress(Long idAddress) {
         Optional<Address> addressOptional = addressRepository.findById(idAddress);
         if (addressOptional.isEmpty()) {
-            throw new InvalidException("Not found Address by Id: " + idAddress);
+            throw new InvalidException("Không tìm thấy địa chỉ");
         } else {
             return addressOptional.get();
         }
@@ -129,7 +129,7 @@ public class AddressServiceImpl implements AddressService {
     private Address getAddressOfUser(Long idUser, Long idAddress) {
         Address address = getDetailAddress(idAddress);
         if (!Objects.equals(address.getIdUser(), idUser) || AddressStatus.INACTIVE.equals(address.getStatus())) {
-            throw new InvalidException("Not found Address by Id: " + idAddress);
+            throw new InvalidException("Không tìm thấy địa chỉ");
         }
         return address;
     }

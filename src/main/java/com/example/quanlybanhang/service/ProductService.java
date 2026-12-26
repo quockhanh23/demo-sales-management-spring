@@ -19,8 +19,6 @@ public interface ProductService {
 
     void saveAll(Iterable<Product> product);
 
-    void delete(Long id);
-
     Set<Product> findAllByIdProductIn(List<Long> id);
 
     /**

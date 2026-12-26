@@ -4,6 +4,7 @@ import org.springframework.beans.TypeMismatchException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -44,6 +45,19 @@ public class ControllerExceptionHandler {
         message.setDescription(request.getDescription(false));
         exception.printStackTrace();
         return new ResponseEntity<>(message, HttpStatus.BAD_REQUEST);
+    }
+
+    /**
+     * 2 request cùng sửa / xoá 1 dòng (ví dụ bấm đúp nút xoá): request sau không còn dòng để thao tác.
+     */
+    @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+    public ResponseEntity<ErrorMessage> concurrentChangeException(ObjectOptimisticLockingFailureException exception,
+                                                                  WebRequest request) {
+        ErrorMessage message = new ErrorMessage();
+        message.setStatusCode(HttpStatus.CONFLICT.value());
+        message.setMessage("Dữ liệu vừa được thay đổi hoặc đã bị xoá, vui lòng tải lại trang");
+        message.setDescription(request.getDescription(false));
+        return new ResponseEntity<>(message, HttpStatus.CONFLICT);
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)

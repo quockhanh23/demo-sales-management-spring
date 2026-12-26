@@ -33,11 +33,6 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public void delete(Long id) {
-        userRepository.deleteById(id);
-    }
-
-    @Override
     public void checkLogin(String username, String password) {
         Optional<User> user = findUserByUsername(username);
         if (user.isEmpty()) {

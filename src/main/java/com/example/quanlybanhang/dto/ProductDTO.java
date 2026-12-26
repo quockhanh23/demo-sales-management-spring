@@ -15,4 +15,5 @@ public class ProductDTO {
     private int quantity;
     private String imageUrl;
     private boolean outOfStock;
+    private String status;
 }

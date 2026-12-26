@@ -47,11 +47,6 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
-    public void delete(Long id) {
-        productRepository.deleteById(id);
-    }
-
-    @Override
     public Set<Product> findAllByIdProductIn(List<Long> id) {
         return productRepository.findAllByIdProductIn(id);
     }
@@ -197,8 +192,9 @@ public class ProductServiceImpl implements ProductService {
             throw new InvalidException("Tham số stock chỉ nhận 1 (còn hàng) hoặc 0 (hết hàng)");
         }
         Page<Product> page;
-        String keyword = escapeLike(productName);
-        if (StringUtils.isEmpty(productName)) {
+        // Bỏ dấu cách thừa ở đầu / cuối từ khoá (bàn phím điện thoại hay tự thêm)
+        String keyword = escapeLike(StringUtils.trimToEmpty(productName));
+        if (keyword.isEmpty()) {
             page = CommonConstant.IN_STOCK.equals(stock)
                     ? productRepository.getAllProductPage(pageable)
                     : productRepository.getAllProductPageOutStock(pageable);
@@ -221,7 +217,6 @@ public class ProductServiceImpl implements ProductService {
      * Ký tự %, _ và \ trong từ khoá phải được tìm đúng nghĩa đen, không phải ký tự đại diện của LIKE.
      */
     private String escapeLike(String keyword) {
-        if (keyword == null) return null;
         return keyword.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
@@ -236,6 +231,7 @@ public class ProductServiceImpl implements ProductService {
                 productDTO.setPrice(product.getPrice());
                 productDTO.setQuantity(product.getQuantity());
                 productDTO.setOutOfStock(product.isOutOfStock());
+                productDTO.setStatus(product.getStatus());
                 productDTOS.add(productDTO);
             }
         }

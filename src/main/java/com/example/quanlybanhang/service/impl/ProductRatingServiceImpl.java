@@ -18,7 +18,6 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -28,21 +27,6 @@ public class ProductRatingServiceImpl implements ProductRatingService {
     private final OrderPaymentRepository orderPaymentRepository;
     private final UserService userService;
     private final ProductService productService;
-
-    @Override
-    public Optional<ProductRating> findById(Long id) {
-        return productRatingRepository.findById(id);
-    }
-
-    @Override
-    public void save(ProductRating productRating) {
-        productRatingRepository.save(productRating);
-    }
-
-    @Override
-    public void delete(Long id) {
-        productRatingRepository.deleteById(id);
-    }
 
     @Override
     public List<ProductRating> findAllByProductIdAndType(Long idProduct, String type) {
