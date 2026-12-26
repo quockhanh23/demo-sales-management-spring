@@ -41,8 +41,7 @@ public class ProductRatingController {
     public ResponseEntity<Object> create(@RequestParam Long idProduct,
                                          @RequestParam Long idUser,
                                          @RequestParam String type) {
-        ProductRating productRating = productRatingService.initStar(idUser, idProduct, type);
-        productRatingService.save(productRating);
+        productRatingService.rateProduct(idUser, idProduct, type);
         return new ResponseEntity<>(HttpStatus.OK);
     }
 }

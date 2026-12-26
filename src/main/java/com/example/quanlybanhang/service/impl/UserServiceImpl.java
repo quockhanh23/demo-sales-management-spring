@@ -54,7 +54,12 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public Optional<User> findUserByUsername(String username) {
-        return userRepository.findUserByUsername(username);
+        Optional<User> user = userRepository.findUserByUsername(username);
+        // Gõ thừa dấu cách ở đầu / cuối (bàn phím điện thoại hay tự thêm) thì vẫn tìm được
+        if (user.isEmpty() && StringUtils.isNotBlank(username) && !username.equals(username.trim())) {
+            return userRepository.findUserByUsername(username.trim());
+        }
+        return user;
     }
 
     @Override
@@ -107,7 +112,10 @@ public class UserServiceImpl implements UserService {
             throw new InvalidException("Họ tên vượt quá 100 kí tự");
         }
         if (StringUtils.isNotEmpty(userUpdate.getFullName())) {
-            user.setFullName(userUpdate.getFullName());
+            if (StringUtils.isBlank(userUpdate.getFullName())) {
+                throw new InvalidException("Họ tên không được chỉ gồm dấu cách");
+            }
+            user.setFullName(userUpdate.getFullName().trim());
         }
         if (StringUtils.isNotEmpty(userUpdate.getPhone())) {
             user.setPhone(userUpdate.getPhone());
@@ -142,9 +150,10 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public void validateUser(User user) {
-        if (StringUtils.isEmpty(user.getUsername())) {
+        if (StringUtils.isBlank(user.getUsername())) {
             throw new InvalidException("Bạn chưa điền tên đăng nhập");
         }
+        user.setUsername(user.getUsername().trim());
         if (!StringUtils.isEmpty(user.getUsername()) && user.getUsername().length() > 50) {
             throw new InvalidException("Tên đăng nhập vượt quá 50 kí tự");
         }
@@ -165,7 +174,7 @@ public class UserServiceImpl implements UserService {
         if (StringUtils.isEmpty(user.getPin()) || !user.getPin().matches("\\d{8}")) {
             throw new InvalidException("Mã pin phải gồm đúng 8 chữ số");
         }
-        if (StringUtils.isEmpty(user.getFullName())) {
+        if (StringUtils.isBlank(user.getFullName())) {
             throw new InvalidException("Bạn chưa nhập họ tên đầy đủ");
         }
         if (StringUtils.isNotEmpty(user.getFullName()) && user.getFullName().length() > 100) {

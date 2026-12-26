@@ -16,11 +16,14 @@ import com.example.quanlybanhang.service.OrderPaymentService;
 import com.example.quanlybanhang.service.ShoppingCartService;
 import com.example.quanlybanhang.service.UserService;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 
+import java.math.BigDecimal;
 import java.util.*;
 
 @Service
@@ -42,6 +45,9 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
             OrderPaymentStatus.DELIVERY_SUCCESSFUL,
             Set.of(OrderPaymentStatus.ORDER_RETURN)
     );
+
+    private static final List<OrderPaymentStatus> NOT_DELIVERED_STATUSES =
+            List.of(OrderPaymentStatus.ORDER_SUCCESSFUL, OrderPaymentStatus.ORDER_CONFIRM);
 
     private final UserService userService;
     private final ShoppingCartService shoppingCartService;
@@ -85,9 +91,14 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
         }
 
         // Thanh toán giỏ trong cùng transaction: kiểm tra giỏ thuộc user, còn hàng, trừ kho, chốt giá.
-        // Tổng tiền lấy từ server, không tin giá trị client gửi lên.
+        // Tổng tiền lấy từ server; giá trị client gửi lên chỉ để biết khách đang thấy số tiền nào.
         String totalOrderAmount = shoppingCartService
                 .checkoutForOrder(orderPayment.getIdShoppingCart(), orderPayment.getIdUser());
+
+        // Khác nhau thì báo lỗi (rollback cả phần trừ kho) để khách xem lại trước khi đặt
+        if (!isSameAmount(orderPayment.getTotalOrderAmount(), totalOrderAmount)) {
+            throw new InvalidException("Giá hoặc số lượng sản phẩm vừa thay đổi, vui lòng kiểm tra lại tổng tiền rồi đặt hàng");
+        }
 
         orderPayment.setTotalOrderAmount(totalOrderAmount);
         orderPayment.setId(null);
@@ -115,6 +126,18 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
                 initOrderPaymentHistory(orderPayment1.getOrderPaymentStatus(), orderPayment1.getId());
         orderPaymentHistoryRepository.save(orderPaymentHistory);
         return orderPayment1;
+    }
+
+    /**
+     * Client không gửi tổng tiền thì bỏ qua bước so sánh.
+     */
+    private boolean isSameAmount(String clientAmount, String serverAmount) {
+        if (StringUtils.isBlank(clientAmount)) return true;
+        try {
+            return new BigDecimal(clientAmount.trim()).compareTo(new BigDecimal(serverAmount)) == 0;
+        } catch (NumberFormatException e) {
+            return false;
+        }
     }
 
     private OrderPaymentHistory initOrderPaymentHistory(OrderPaymentStatus orderPaymentStatus, Long idOrderPayment) {
@@ -174,34 +197,26 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
     public OrderPayment getDetailOrderPayment(Long idOrderPayment) {
         Optional<OrderPayment> optionalOrderPayment = orderPaymentRepository.findById(idOrderPayment);
         if (optionalOrderPayment.isEmpty()) throw new InvalidException("Không tìm thấy Đơn hàng");
-        OrderPayment orderPayment = optionalOrderPayment.get();
-        if (refreshEstimatedOverdue(orderPayment)) {
-            orderPaymentRepository.save(orderPayment);
-        }
-        return orderPayment;
+        return refreshEstimatedOverdue(List.of(optionalOrderPayment.get())).get(0);
     }
 
     /**
-     * Đánh dấu quá hạn cho đơn chưa giao xong (vừa đặt hoặc đã xác nhận) mà đã qua ngày giao dự kiến.
-     * Trả về true nếu có thay đổi (cần lưu).
+     * Đơn chưa giao xong (vừa đặt hoặc đã xác nhận), chưa đánh dấu và đã qua ngày giao dự kiến.
      */
-    private boolean refreshEstimatedOverdue(OrderPayment orderPayment) {
-        boolean notDelivered = OrderPaymentStatus.ORDER_SUCCESSFUL.equals(orderPayment.getOrderPaymentStatus())
-                || OrderPaymentStatus.ORDER_CONFIRM.equals(orderPayment.getOrderPaymentStatus());
-        if (notDelivered
+    private boolean isNewlyOverdue(OrderPayment orderPayment) {
+        return NOT_DELIVERED_STATUSES.contains(orderPayment.getOrderPaymentStatus())
                 && !orderPayment.isEstimatedOverdue()
-                && checkEstimatedOverdue(orderPayment.getEstimatedDelivery())) {
-            orderPayment.setEstimatedOverdue(true);
-            return true;
-        }
-        return false;
+                && checkEstimatedOverdue(orderPayment.getEstimatedDelivery());
     }
 
     private List<OrderPayment> refreshEstimatedOverdue(List<OrderPayment> orderPaymentList) {
         if (CollectionUtils.isEmpty(orderPaymentList)) return new ArrayList<>();
-        List<OrderPayment> changed = orderPaymentList.stream().filter(this::refreshEstimatedOverdue).toList();
-        if (!changed.isEmpty()) {
-            orderPaymentRepository.saveAll(changed);
+        List<OrderPayment> overdue = orderPaymentList.stream().filter(this::isNewlyOverdue).toList();
+        if (!overdue.isEmpty()) {
+            orderPaymentRepository.markEstimatedOverdue(
+                    overdue.stream().map(OrderPayment::getId).toList(), NOT_DELIVERED_STATUSES);
+            // Gán sau khi cập nhật DB: lúc này entity đã tách khỏi session, chỉ dùng để trả về
+            overdue.forEach(item -> item.setEstimatedOverdue(true));
         }
         return orderPaymentList;
     }
@@ -211,10 +226,10 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
             (Long idUser, OrderPaymentStatus orderPaymentStatus) {
         List<OrderPayment> orderPaymentList;
         if (Objects.isNull(orderPaymentStatus)) {
-            orderPaymentList = orderPaymentRepository.getAllOrderPaymentByIdUser(idUser);
+            orderPaymentList = orderPaymentRepository.getAllOrderPaymentByIdUserOrderByIdDesc(idUser);
         } else {
             orderPaymentList = orderPaymentRepository.
-                    getAllOrderPaymentByIdUserAndOrderPaymentStatus(idUser, orderPaymentStatus);
+                    getAllOrderPaymentByIdUserAndOrderPaymentStatusOrderByIdDesc(idUser, orderPaymentStatus);
         }
         return refreshEstimatedOverdue(orderPaymentList);
     }
@@ -222,8 +237,8 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
     @Override
     public List<OrderPayment> getAllOrderPaymentByOrderPaymentStatus(OrderPaymentStatus orderPaymentStatus) {
         List<OrderPayment> orderPaymentList = Objects.isNull(orderPaymentStatus)
-                ? orderPaymentRepository.findAll()
-                : orderPaymentRepository.getAllOrderPaymentByOrderPaymentStatus(orderPaymentStatus);
+                ? orderPaymentRepository.findAll(Sort.by(Sort.Direction.DESC, "id"))
+                : orderPaymentRepository.getAllOrderPaymentByOrderPaymentStatusOrderByIdDesc(orderPaymentStatus);
         return refreshEstimatedOverdue(orderPaymentList);
     }
 }

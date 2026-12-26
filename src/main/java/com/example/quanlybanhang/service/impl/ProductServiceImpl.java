@@ -6,6 +6,7 @@ import com.example.quanlybanhang.constant.MessageConstants;
 import com.example.quanlybanhang.constant.SalesManagementConstants;
 import com.example.quanlybanhang.constant.UploadFileConstant;
 import com.example.quanlybanhang.dto.ProductDTO;
+import com.example.quanlybanhang.dto.UpdateProductRequest;
 import com.example.quanlybanhang.exeption.InvalidException;
 import com.example.quanlybanhang.models.Product;
 import com.example.quanlybanhang.repository.CategoryRepository;
@@ -121,16 +122,43 @@ public class ProductServiceImpl implements ProductService {
         }
     }
 
-    @Override
-    @Transactional
-    public void updateProduct(Product productRequest, Long idProduct) {
-        // Khoá dòng sản phẩm (giống lúc đặt hàng trừ kho) để không ghi đè số lượng
-        // khi có đơn hàng đang trừ kho cùng lúc
-        Product product = productRepository.findAllByIdProductInForUpdate(List.of(idProduct))
+    /**
+     * Khoá dòng sản phẩm (giống lúc đặt hàng trừ kho) để không ghi đè số lượng
+     * khi có đơn hàng đang trừ kho cùng lúc. Phải gọi trong transaction.
+     */
+    private Product lockProduct(Long idProduct) {
+        return productRepository.findAllByIdProductInForUpdate(List.of(idProduct))
                 .stream().findFirst()
                 .orElseThrow(() -> new InvalidException(MessageConstants.NOT_FOUND_PRODUCT));
+    }
+
+    @Override
+    @Transactional
+    public Product updateStatus(Long idProduct, String status) {
+        Product product = lockProduct(idProduct);
+        product.setStatus(status);
+        product.setUpdatedAt(new Date());
+        return productRepository.save(product);
+    }
+
+    @Override
+    @Transactional
+    public void softDelete(Long idProduct) {
+        Product product = lockProduct(idProduct);
+        product.setDelete(true);
+        product.setUpdatedAt(new Date());
+        productRepository.save(product);
+    }
+
+    @Override
+    @Transactional
+    public void updateProduct(UpdateProductRequest productRequest, Long idProduct) {
+        Product product = lockProduct(idProduct);
         validateProductFields(productRequest.getProductName(), productRequest.getPrice(),
                 productRequest.getDescription());
+        if (Objects.isNull(productRequest.getQuantity())) {
+            throw new InvalidException(MessageConstants.PRODUCT_QUANTITY_NOT_EMPTY);
+        }
         if (productRequest.getQuantity() < 0) {
             throw new InvalidException(MessageConstants.PRODUCT_QUANTITY_MUST_NOT_NEGATIVE);
         }
@@ -145,11 +173,26 @@ public class ProductServiceImpl implements ProductService {
         }
         product.setProductName(productRequest.getProductName());
         product.setDescription(productRequest.getDescription());
-        product.setQuantity(productRequest.getQuantity());
-        product.setOutOfStock(productRequest.getQuantity() <= 0);
+        product.setQuantity(resolveNewQuantity(productRequest, product.getQuantity()));
+        product.setOutOfStock(product.getQuantity() <= 0);
         product.setPrice(productRequest.getPrice().trim());
         product.setUpdatedAt(new Date());
         productRepository.save(product);
+    }
+
+    /**
+     * Admin không đổi số lượng thì giữ tồn kho hiện tại (có thể đã giảm do có đơn trong lúc mở form).
+     * Có đổi mà tồn kho đã khác lúc mở form thì báo lỗi, không ghi đè.
+     */
+    private int resolveNewQuantity(UpdateProductRequest request, int currentQuantity) {
+        Integer originalQuantity = request.getOriginalQuantity();
+        if (Objects.isNull(originalQuantity)) return request.getQuantity();
+        if (originalQuantity.equals(request.getQuantity())) return currentQuantity;
+        if (originalQuantity != currentQuantity) {
+            throw new InvalidException("Tồn kho vừa thay đổi (hiện còn " + currentQuantity
+                    + "), vui lòng tải lại trang rồi sửa số lượng");
+        }
+        return request.getQuantity();
     }
 
     @Override

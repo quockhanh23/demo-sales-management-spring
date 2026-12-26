@@ -1,6 +1,7 @@
 package com.example.quanlybanhang.service;
 
 import com.example.quanlybanhang.dto.ProductDTO;
+import com.example.quanlybanhang.dto.UpdateProductRequest;
 import com.example.quanlybanhang.models.Product;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -31,7 +32,17 @@ public interface ProductService {
 
     Product checkExistProduct(Long idProduct);
 
-    void updateProduct(Product productRequest, Long idProduct);
+    /**
+     * Ẩn / mở bán lại sản phẩm (ACTIVE / INACTIVE).
+     */
+    Product updateStatus(Long idProduct, String status);
+
+    /**
+     * Xoá mềm: đánh dấu đã xoá, đơn cũ vẫn xem được.
+     */
+    void softDelete(Long idProduct);
+
+    void updateProduct(UpdateProductRequest productRequest, Long idProduct);
 
     Page<ProductDTO> getAllProductPage(String productName, String stock, Pageable pageable) throws IOException;
 

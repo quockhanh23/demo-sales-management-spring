@@ -6,9 +6,11 @@ import com.example.quanlybanhang.models.OrderPayment;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -23,12 +25,23 @@ public interface OrderPaymentRepository extends JpaRepository<OrderPayment, Long
     @Query("select o from OrderPayment o where o.id = :id")
     Optional<OrderPayment> findByIdForUpdate(@Param("id") Long id);
 
-    List<OrderPayment> getAllOrderPaymentByIdUserAndOrderPaymentStatus
+    // Các danh sách đơn: mới nhất trước
+    List<OrderPayment> getAllOrderPaymentByIdUserAndOrderPaymentStatusOrderByIdDesc
             (Long idUser, OrderPaymentStatus orderPaymentStatus);
 
-    List<OrderPayment> getAllOrderPaymentByIdUser(Long idUser);
+    List<OrderPayment> getAllOrderPaymentByIdUserOrderByIdDesc(Long idUser);
 
-    List<OrderPayment> getAllOrderPaymentByOrderPaymentStatus(OrderPaymentStatus status);
+    List<OrderPayment> getAllOrderPaymentByOrderPaymentStatusOrderByIdDesc(OrderPaymentStatus status);
+
+    /**
+     * Chỉ cập nhật cột quá hạn, không ghi lại cả dòng để tránh đè trạng thái đơn vừa được đổi.
+     * clearAutomatically: tách các entity đã tải, để gán cờ quá hạn lên chúng không bị ghi xuống DB.
+     */
+    @Transactional
+    @Modifying(clearAutomatically = true)
+    @Query("update OrderPayment o set o.estimatedOverdue = true " +
+            "where o.id in :ids and o.orderPaymentStatus in :statuses")
+    void markEstimatedOverdue(@Param("ids") List<Long> ids, @Param("statuses") List<OrderPaymentStatus> statuses);
 
     boolean existsByIdShoppingCart(Long idShoppingCart);
 

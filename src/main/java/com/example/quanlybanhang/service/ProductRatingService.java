@@ -17,7 +17,10 @@ public interface ProductRatingService {
 
     List<ProductRating> findAllByProductId(Long idProduct);
 
-    ProductRating initStar(Long idUser, Long idProduct, String type);
+    /**
+     * Tạo mới hoặc cập nhật đánh giá của user cho sản phẩm, đã lưu vào DB.
+     */
+    void rateProduct(Long idUser, Long idProduct, String type);
 
     ProductRating findStarByUserAndProduct(Long idUser, Long idProduct);
 }

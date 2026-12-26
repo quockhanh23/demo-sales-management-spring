@@ -66,7 +66,7 @@ public class AdminController {
     public ResponseEntity<Object> getAllOrderWaiting(@RequestParam Long idAdmin) {
         userService.checkRoleAdmin(idAdmin);
         List<OrderPayment> orderPaymentList = orderPaymentRepository
-                .getAllOrderPaymentByOrderPaymentStatus(OrderPaymentStatus.ORDER_SUCCESSFUL);
+                .getAllOrderPaymentByOrderPaymentStatusOrderByIdDesc(OrderPaymentStatus.ORDER_SUCCESSFUL);
         return new ResponseEntity<>(orderPaymentList, HttpStatus.OK);
     }
 }

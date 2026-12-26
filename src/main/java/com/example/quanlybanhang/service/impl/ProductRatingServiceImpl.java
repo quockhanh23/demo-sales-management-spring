@@ -11,6 +11,7 @@ import com.example.quanlybanhang.service.ProductService;
 import com.example.quanlybanhang.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 
 import java.util.ArrayList;
@@ -58,11 +59,13 @@ public class ProductRatingServiceImpl implements ProductRatingService {
     }
 
     @Override
-    public ProductRating initStar(Long idUser, Long idProduct, String type) {
+    @Transactional
+    public void rateProduct(Long idUser, Long idProduct, String type) {
         if (!List.of("1", "2", "3", "4", "5").contains(type)) {
             throw new InvalidException("Chỉ có thể đánh giá từ 1 đến 5 sao");
         }
-        userService.checkActiveUser(idUser);
+        // Khoá user: 2 request đánh giá cùng lúc chạy lần lượt, request sau thấy và cập nhật đánh giá đã có
+        userService.lockActiveUser(idUser);
         productService.checkExistProduct(idProduct);
         // Chỉ được đánh giá khi đã mua xong: có đơn giao thành công chứa sản phẩm này
         long deliveredOrders = orderPaymentRepository.countOrderContainsProduct(idUser, idProduct,
@@ -79,7 +82,7 @@ public class ProductRatingServiceImpl implements ProductRatingService {
         }
         productRating.setNumberOfRate(type);
         productRating.setCreatedAt(new Date());
-        return productRating;
+        productRatingRepository.save(productRating);
     }
 
     @Override

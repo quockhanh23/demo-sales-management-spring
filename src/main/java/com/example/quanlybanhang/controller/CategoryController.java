@@ -22,6 +22,7 @@ import java.util.List;
 public class CategoryController {
 
     private static final int CONTENT_MAX_LENGTH = 100;
+    private static final String DUPLICATE_CONTENT_MESSAGE = "Danh mục này đã tồn tại";
 
     private final CategoryRepository categoryRepository;
     private final ProductRepository productRepository;
@@ -38,7 +39,11 @@ public class CategoryController {
     public ResponseEntity<Object> createCategory(@RequestBody Category category, @RequestParam Long idUser) {
         userService.checkRoleAdmin(idUser);
         category.setId(null);
-        category.setContent(validateContent(category.getContent()));
+        String content = validateContent(category.getContent());
+        if (isDuplicateContent(content, null)) {
+            throw new InvalidException(DUPLICATE_CONTENT_MESSAGE);
+        }
+        category.setContent(content);
         category.setCreatedAt(new Date());
         categoryRepository.save(category);
         return new ResponseEntity<>(HttpStatus.CREATED);
@@ -60,7 +65,11 @@ public class CategoryController {
                                                  @RequestParam Long idUser) {
         userService.checkRoleAdmin(idUser);
         Category existCategory = checkExistCategory(idCategory);
-        existCategory.setContent(validateContent(category.getContent()));
+        String content = validateContent(category.getContent());
+        if (isDuplicateContent(content, idCategory)) {
+            throw new InvalidException(DUPLICATE_CONTENT_MESSAGE);
+        }
+        existCategory.setContent(content);
         existCategory.setUpdatedAt(new Date());
         categoryRepository.save(existCategory);
         return new ResponseEntity<>(HttpStatus.OK);
@@ -69,6 +78,15 @@ public class CategoryController {
     private Category checkExistCategory(Long idCategory) {
         return categoryRepository.findById(idCategory)
                 .orElseThrow(() -> new InvalidException("Không tìm thấy danh mục"));
+    }
+
+    /**
+     * So sánh trong Java vì collation của MySQL bỏ qua dấu tiếng Việt ("Mũ" và "Mủ" bị coi là giống nhau).
+     * idIgnored: danh mục đang sửa, không so với chính nó.
+     */
+    private boolean isDuplicateContent(String content, Long idIgnored) {
+        return categoryRepository.findAll().stream()
+                .anyMatch(item -> !item.getId().equals(idIgnored) && content.equalsIgnoreCase(item.getContent()));
     }
 
     private String validateContent(String content) {

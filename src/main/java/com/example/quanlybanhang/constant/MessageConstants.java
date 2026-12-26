@@ -19,6 +19,7 @@ public class MessageConstants {
     public static final String ORDER_IS_NOT_OF_USE = "Đơn hàng này không phải của bạn";
     public static final String PRODUCT_PRICE_INVALID = "Giá sản phẩm phải là số không âm";
     public static final String PRODUCT_QUANTITY_MUST_NOT_NEGATIVE = "Số lượng sản phẩm không được âm";
+    public static final String PRODUCT_QUANTITY_NOT_EMPTY = "Số lượng sản phẩm không được để trống";
     public static final String PRODUCT_OUT_OF_STOCK = "Sản phẩm đã hết hàng";
     public static final String QUANTITY_EXCEEDS_STOCK = "Không thể đặt quá số lượng sản phẩm";
     public static final String PRODUCT_NOT_AVAILABLE = "Sản phẩm đã ngừng bán";

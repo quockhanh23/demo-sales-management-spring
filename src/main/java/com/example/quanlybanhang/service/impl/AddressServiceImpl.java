@@ -1,9 +1,11 @@
 package com.example.quanlybanhang.service.impl;
 
 import com.example.quanlybanhang.common.AddressStatus;
+import com.example.quanlybanhang.constant.MessageConstants;
 import com.example.quanlybanhang.exeption.InvalidException;
 import com.example.quanlybanhang.models.Address;
 import com.example.quanlybanhang.repository.AddressRepository;
+import com.example.quanlybanhang.repository.UserRepository;
 import com.example.quanlybanhang.service.AddressService;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
@@ -22,8 +24,10 @@ import java.util.Optional;
 public class AddressServiceImpl implements AddressService {
 
     private final AddressRepository addressRepository;
+    private final UserRepository userRepository;
 
     @Override
+    @Transactional
     public void createAddress(Address address) {
         if (Objects.isNull(address.getIdUser())) {
             throw new InvalidException("Không tìm thấy idUser");
@@ -47,6 +51,7 @@ public class AddressServiceImpl implements AddressService {
         if (address.getAddress().length() > 300) {
             throw new InvalidException("Địa chỉ cụ thể không quá 300 kí tự");
         }
+        lockUser(address.getIdUser());
         address.setId(null);
         List<Address> addressList = getAllByIdUser(address.getIdUser());
         // Địa chỉ đầu tiên của user được chọn làm mặc định
@@ -59,6 +64,7 @@ public class AddressServiceImpl implements AddressService {
     @Override
     @Transactional
     public void selectAddress(Long idUser, Long idAddress) {
+        lockUser(idUser);
         Address address = getAddressOfUser(idUser, idAddress);
         List<Address> addressList = getAllByIdUser(idUser);
         Date now = new Date();
@@ -85,6 +91,7 @@ public class AddressServiceImpl implements AddressService {
     @Override
     @Transactional
     public void deleteAddress(Long idUser, Long idAddress) {
+        lockUser(idUser);
         Address address = getAddressOfUser(idUser, idAddress);
         boolean wasInUse = Boolean.TRUE.equals(address.getInUse());
         address.setStatus(AddressStatus.INACTIVE);
@@ -109,6 +116,14 @@ public class AddressServiceImpl implements AddressService {
         List<Address> addressList = addressRepository.getAllByIdUserAndStatus(idUser, AddressStatus.ACTIVE);
         if (CollectionUtils.isEmpty(addressList)) addressList = new ArrayList<>();
         return addressList;
+    }
+
+    /**
+     * Khoá user để các thao tác địa chỉ của cùng 1 người chạy lần lượt, luôn chỉ có 1 địa chỉ mặc định.
+     */
+    private void lockUser(Long idUser) {
+        userRepository.findByIdForUpdate(idUser)
+                .orElseThrow(() -> new InvalidException(MessageConstants.NOT_FOUND_USER));
     }
 
     private Address getAddressOfUser(Long idUser, Long idAddress) {

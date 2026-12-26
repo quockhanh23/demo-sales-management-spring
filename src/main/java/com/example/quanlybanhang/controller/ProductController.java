@@ -4,6 +4,7 @@ import com.example.quanlybanhang.common.CommonUtils;
 import com.example.quanlybanhang.constant.MessageConstants;
 import com.example.quanlybanhang.constant.SalesManagementConstants;
 import com.example.quanlybanhang.dto.ProductDTO;
+import com.example.quanlybanhang.dto.UpdateProductRequest;
 import com.example.quanlybanhang.exeption.InvalidException;
 import com.example.quanlybanhang.models.Product;
 import com.example.quanlybanhang.service.ProductService;
@@ -18,7 +19,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
-import java.util.Date;
 
 @RestController
 @RequestMapping("/api/products")
@@ -46,15 +46,12 @@ public class ProductController {
                 && !SalesManagementConstants.STATUS_INACTIVE.equals(status)) {
             throw new InvalidException("Trạng thái sản phẩm chỉ nhận ACTIVE hoặc INACTIVE");
         }
-        Product product = productService.checkExistProduct(idProduct);
-        product.setStatus(status);
-        product.setUpdatedAt(new Date());
-        productService.save(product);
+        Product product = productService.updateStatus(idProduct, status);
         return new ResponseEntity<>(product, HttpStatus.OK);
     }
 
     @PutMapping("/update-product")
-    public ResponseEntity<Object> updateInformationProduct(@RequestBody Product productRequest,
+    public ResponseEntity<Object> updateInformationProduct(@RequestBody UpdateProductRequest productRequest,
                                                            @RequestParam Long idProduct,
                                                            @RequestParam Long idUser) {
         userService.checkRoleAdmin(idUser);
@@ -65,9 +62,7 @@ public class ProductController {
     @DeleteMapping("/delete-product")
     public ResponseEntity<Object> deleteProduct(@RequestParam Long idProduct, @RequestParam Long idUser) {
         userService.checkRoleAdmin(idUser);
-        Product product = productService.checkExistProduct(idProduct);
-        product.setDelete(true);
-        productService.save(product);
+        productService.softDelete(idProduct);
         return new ResponseEntity<>(HttpStatus.OK);
     }
 
