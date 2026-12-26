@@ -22,7 +22,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 
 import java.io.IOException;
-import java.math.BigDecimal;
 import java.util.*;
 
 @Service
@@ -92,11 +91,8 @@ public class ProductServiceImpl implements ProductService {
         if (StringUtils.isBlank(price)) {
             throw new InvalidException(MessageConstants.PRODUCT_PRICE_NOT_EMPTY);
         }
-        try {
-            if (new BigDecimal(price.trim()).signum() < 0) {
-                throw new InvalidException(MessageConstants.PRODUCT_PRICE_INVALID);
-            }
-        } catch (NumberFormatException e) {
+        // Giá VNĐ: số nguyên, tối đa 12 chữ số (không nhận dạng 1e300 làm tổng tiền đơn hàng vượt độ dài cột)
+        if (!price.trim().matches("[0-9]{1,12}")) {
             throw new InvalidException(MessageConstants.PRODUCT_PRICE_INVALID);
         }
         if (StringUtils.isNotEmpty(description) && description.length() > 500) {
