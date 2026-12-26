@@ -21,7 +21,6 @@ import java.io.IOException;
 import java.util.Date;
 
 @RestController
-@CrossOrigin("*")
 @RequestMapping("/api/products")
 @RequiredArgsConstructor
 public class ProductController {
@@ -84,6 +83,12 @@ public class ProductController {
         Pageable pageable = PageRequest.of(page, size);
         Page<ProductDTO> productDTOPage = productService.getAllProductPage(productName, stock, pageable);
         return new ResponseEntity<>(productDTOPage, HttpStatus.OK);
+    }
+
+    @GetMapping("/get-inactive-product")
+    public ResponseEntity<Object> getAllInactiveProduct(@RequestParam Long idUser) throws IOException {
+        userService.checkRoleAdmin(idUser);
+        return new ResponseEntity<>(productService.getAllInactiveProduct(), HttpStatus.OK);
     }
 
     @GetMapping("/detailProduct")

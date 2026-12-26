@@ -14,6 +14,7 @@ import java.util.Date;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
+@Table(indexes = @Index(columnList = "idOrderPayment"))
 public class OrderPaymentHistory {
 
     @Id

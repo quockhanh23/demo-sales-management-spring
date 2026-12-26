@@ -16,7 +16,6 @@ import java.util.Map;
 import java.util.Optional;
 
 @RestController
-@CrossOrigin("*")
 @RequestMapping("/api/users")
 @RequiredArgsConstructor
 public class UserController {
@@ -58,7 +57,6 @@ public class UserController {
     @PostMapping("/login")
     public ResponseEntity<Object> login(@RequestBody User user) {
         userService.checkLogin(user.getUsername(), user.getPassword());
-        userService.checkBannerUser(user.getUsername());
         return new ResponseEntity<>(HttpStatus.OK);
     }
 

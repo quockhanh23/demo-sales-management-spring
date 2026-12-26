@@ -12,6 +12,7 @@ import com.example.quanlybanhang.models.Product;
 import com.example.quanlybanhang.models.ShoppingCart;
 import com.example.quanlybanhang.models.ShoppingCartDetail;
 import com.example.quanlybanhang.models.User;
+import com.example.quanlybanhang.repository.ShoppingCartDetailRepository;
 import com.example.quanlybanhang.repository.ShoppingCartRepository;
 import com.example.quanlybanhang.service.ProductService;
 import com.example.quanlybanhang.service.ShoppingCartService;
@@ -33,6 +34,7 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
     private final UserService userService;
     private final ProductService productService;
     private final ShoppingCartRepository shoppingCartRepository;
+    private final ShoppingCartDetailRepository shoppingCartDetailRepository;
 
     @Override
     public Optional<ShoppingCart> findById(Long id) {
@@ -50,21 +52,16 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
 
     @Override
     public long countAllByUser(Long idUser) {
-        User user = userService.checkExistUser(idUser);
-        List<ShoppingCart> shoppingCartList = shoppingCartRepository
-                .getAllByIdUserAndStatusOrderByIdAsc(user.getId(), SalesManagementConstants.STATUS_ORDER_PENDING);
-        if (CollectionUtils.isEmpty(shoppingCartList)) return 0;
-        ShoppingCart shoppingCart = shoppingCartList.get(0);
-        List<Long> productDetailList = shoppingCart.getProductDetails().stream()
-                .filter(item -> ShoppingCartDetailStatus.IN_CART.equals(item.getStatus()))
-                .map(ShoppingCartDetail::getIdProduct).distinct().toList();
-        return productDetailList.size();
+        ShoppingCart shoppingCart = checkOrderProduct(idUser);
+        if (Objects.isNull(shoppingCart)) return 0;
+        // Đếm bằng 1 câu SQL, không tải cả giỏ hàng lên
+        return shoppingCartDetailRepository.countProductInCart(shoppingCart.getId(), ShoppingCartDetailStatus.IN_CART);
     }
 
     @Override
     @Transactional
     public void addToCart(Long idUser, ProductDTO productDTO) {
-        userService.checkActiveUser(idUser);
+        userService.lockActiveUser(idUser);
         if (Objects.isNull(productDTO) || Objects.isNull(productDTO.getId())) {
             throw new InvalidException(MessageConstants.NOT_FOUND_PRODUCT);
         }
@@ -89,18 +86,26 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
             shoppingCart.setProductDetails(new ArrayList<>());
         }
         List<ShoppingCartDetail> productDetails = shoppingCart.getProductDetails();
-        long countInCart = productDetails.stream()
-                .filter(item -> ShoppingCartDetailStatus.IN_CART.equals(item.getStatus())
-                        && idProduct.equals(item.getIdProduct())).count();
-        if (countInCart + 1 > product.getQuantity()) {
+        List<ShoppingCartDetail> detailsOfProduct = getDetailsInCart(shoppingCart, idProduct);
+        int quantityInCart = detailsOfProduct.stream().mapToInt(ShoppingCartDetail::getQuantity).sum();
+        if (quantityInCart + 1 > product.getQuantity()) {
             throw new InvalidException(MessageConstants.QUANTITY_EXCEEDS_STOCK);
         }
-        ShoppingCartDetail shoppingCartDetail = initOrderProductDetail(product);
-        shoppingCartDetail.setStatus(ShoppingCartDetailStatus.IN_CART);
-        shoppingCartDetail.setIdShoppingCart(shoppingCart.getId());
-        shoppingCartDetail.setPrice(product.getPrice());
-        productDetails.add(shoppingCartDetail);
-        shoppingCart.setUpdatedAt(new Date());
+        Date now = new Date();
+        if (detailsOfProduct.isEmpty()) {
+            // Sản phẩm chưa có trong giỏ: thêm 1 dòng mới
+            ShoppingCartDetail shoppingCartDetail = initOrderProductDetail(product);
+            shoppingCartDetail.setStatus(ShoppingCartDetailStatus.IN_CART);
+            shoppingCartDetail.setIdShoppingCart(shoppingCart.getId());
+            shoppingCartDetail.setPrice(product.getPrice());
+            productDetails.add(shoppingCartDetail);
+        } else {
+            // Đã có: chỉ tăng số lượng của dòng đó
+            ShoppingCartDetail shoppingCartDetail = detailsOfProduct.get(0);
+            shoppingCartDetail.setQuantity(shoppingCartDetail.getQuantity() + 1);
+            shoppingCartDetail.setUpdatedAt(now);
+        }
+        shoppingCart.setUpdatedAt(now);
         shoppingCartRepository.save(shoppingCart);
     }
 
@@ -119,48 +124,51 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
     }
 
     @Override
+    @Transactional
     public void removeToCart(Long idUser, Long idProduct) {
-        User user = userService.checkExistUser(idUser);
-        List<ShoppingCart> shoppingCartList = shoppingCartRepository
-                .getAllByIdUserAndStatusOrderByIdAsc(user.getId(), SalesManagementConstants.STATUS_ORDER_PENDING);
-        if (CollectionUtils.isEmpty(shoppingCartList)) return;
-        ShoppingCart shoppingCart = shoppingCartList.get(0);
-        List<ShoppingCartDetail> productDetails = shoppingCart.getProductDetails();
-        if (CollectionUtils.isEmpty(productDetails)) return;
-        productDetails.stream()
-                .filter(item -> idProduct.equals(item.getIdProduct())
-                        && ShoppingCartDetailStatus.IN_CART.equals(item.getStatus()))
-                .forEach(shoppingCartDetail -> {
-                    shoppingCartDetail.setStatus(ShoppingCartDetailStatus.OUT_CART);
-                    shoppingCartDetail.setUpdatedAt(new Date());
-                    shoppingCart.setUpdatedAt(new Date());
-                });
-        shoppingCartRepository.save(shoppingCart);
+        userService.lockActiveUser(idUser);
+        ShoppingCart shoppingCart = checkOrderProduct(idUser);
+        if (Objects.isNull(shoppingCart) || CollectionUtils.isEmpty(shoppingCart.getProductDetails())) return;
+        // Xoá hẳn các dòng của sản phẩm khỏi giỏ (orphanRemoval sẽ xoá trong DB)
+        boolean removed = shoppingCart.getProductDetails().removeIf(item -> idProduct.equals(item.getIdProduct())
+                && ShoppingCartDetailStatus.IN_CART.equals(item.getStatus()));
+        if (removed) shoppingCart.setUpdatedAt(new Date());
     }
 
     @Override
+    @Transactional
     public void decreaseProduct(Long idUser, Long idProduct) {
+        userService.lockActiveUser(idUser);
         ShoppingCart shoppingCart = checkOrderProduct(idUser);
         if (Objects.isNull(shoppingCart)) throw new InvalidException(MessageConstants.NOT_FOUND_ORDER);
-        List<ShoppingCartDetail> productDetails = shoppingCart.getProductDetails();
-        List<ShoppingCartDetail> productInCart = productDetails
-                .stream()
-                .filter(item -> ShoppingCartDetailStatus.IN_CART.equals(item.getStatus())
-                        && idProduct.equals(item.getIdProduct())).toList();
-        if (CollectionUtils.isEmpty(productInCart)) return;
-        // Bỏ 1 đơn vị (bản ghi IN_CART cuối cùng) của sản phẩm; nếu chỉ còn 1 thì sản phẩm rời khỏi giỏ
+        List<ShoppingCartDetail> productInCart = getDetailsInCart(shoppingCart, idProduct);
+        if (productInCart.isEmpty()) return;
+        // Giảm 1 đơn vị; còn 1 thì xoá dòng đó, sản phẩm rời khỏi giỏ
         ShoppingCartDetail shoppingCartDetail = productInCart.get(productInCart.size() - 1);
         Date now = new Date();
-        shoppingCartDetail.setUpdatedAt(now);
-        shoppingCartDetail.setStatus(ShoppingCartDetailStatus.OUT_CART);
+        if (shoppingCartDetail.getQuantity() > 1) {
+            shoppingCartDetail.setQuantity(shoppingCartDetail.getQuantity() - 1);
+            shoppingCartDetail.setUpdatedAt(now);
+        } else {
+            shoppingCart.getProductDetails().remove(shoppingCartDetail);
+        }
         shoppingCart.setUpdatedAt(now);
-        shoppingCartRepository.save(shoppingCart);
+    }
+
+    /**
+     * Các dòng IN_CART của 1 sản phẩm trong giỏ (dữ liệu cũ có thể có nhiều dòng / sản phẩm).
+     */
+    private List<ShoppingCartDetail> getDetailsInCart(ShoppingCart shoppingCart, Long idProduct) {
+        if (CollectionUtils.isEmpty(shoppingCart.getProductDetails())) return new ArrayList<>();
+        return shoppingCart.getProductDetails().stream()
+                .filter(item -> ShoppingCartDetailStatus.IN_CART.equals(item.getStatus())
+                        && idProduct.equals(item.getIdProduct())).toList();
     }
 
     @Override
     @Transactional
     public void increaseProduct(Long idUser, Long idProduct) {
-        userService.checkActiveUser(idUser);
+        userService.lockActiveUser(idUser);
         ShoppingCart shoppingCart = checkOrderProduct(idUser);
         if (Objects.isNull(shoppingCart)) throw new InvalidException(MessageConstants.NOT_FOUND_ORDER);
         addOneProductToCart(shoppingCart, idProduct);
@@ -195,6 +203,7 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
     private ShoppingCartDTO buildShoppingCartDTO(ShoppingCart shoppingCart) throws IOException {
         ShoppingCartDTO shoppingCartDTO = new ShoppingCartDTO();
         shoppingCartDTO.setIdOrderProduct(shoppingCart.getId());
+        shoppingCartDTO.setCreateAt(shoppingCart.getCreatedAt());
         shoppingCartDTO.setStatus(shoppingCart.getStatus());
         shoppingCartDTO.setTotalPrice(String.valueOf(BigDecimal.ZERO));
         shoppingCartDTO.setShoppingCartDetailDTOList(new ArrayList<>());
@@ -231,6 +240,7 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
             boolean available = isBought || isSellable(product);
 
             ShoppingCartDetailDTO shoppingCartDetailDTO = new ShoppingCartDetailDTO();
+            shoppingCartDetailDTO.setId(detailsOfProduct.get(0).getId());
             shoppingCartDetailDTO.setIdOrderProduct(shoppingCart.getId());
             shoppingCartDetailDTO.setQuantity(product.getQuantity());
             shoppingCartDetailDTO.setTotalQuantity(totalQuantity);

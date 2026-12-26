@@ -26,7 +26,6 @@ public interface UserService {
 
     void validateUser(User user);
 
-    void checkBannerUser(String username);
 
     User checkExistUser(Long idUser);
 
@@ -39,6 +38,12 @@ public interface UserService {
      * User phải tồn tại và không bị cấm (dùng cho các thao tác mua hàng).
      */
     User checkActiveUser(Long idUser);
+
+    /**
+     * Giống checkActiveUser nhưng khoá dòng user (phải gọi trong transaction)
+     * để các thao tác giỏ hàng / đặt hàng của cùng 1 user không chạy chồng lên nhau.
+     */
+    User lockActiveUser(Long idUser);
 
     void banUser(Long idAdmin, Long idUser);
 

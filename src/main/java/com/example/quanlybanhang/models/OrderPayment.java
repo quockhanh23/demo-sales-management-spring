@@ -15,6 +15,7 @@ import java.util.Date;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
+@Table(indexes = @Index(columnList = "idUser, orderPaymentStatus"))
 public class OrderPayment {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

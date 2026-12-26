@@ -34,4 +34,6 @@ public interface ProductService {
     void updateProduct(Product productRequest, Long idProduct);
 
     Page<ProductDTO> getAllProductPage(String productName, String stock, Pageable pageable) throws IOException;
+
+    List<ProductDTO> getAllInactiveProduct() throws IOException;
 }

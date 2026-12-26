@@ -54,4 +54,8 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     @Query(value = "select * " + ALL_OUT_STOCK + ORDER_BY,
             countQuery = "select count(*) " + ALL_OUT_STOCK, nativeQuery = true)
     Page<Product> getAllProductPageOutStock(Pageable pageable);
+
+    // Sản phẩm đã ẩn (INACTIVE) cho admin xem lại và mở bán lại
+    @Query(value = "select * from product where is_delete = false and status = 'INACTIVE'" + ORDER_BY, nativeQuery = true)
+    List<Product> getAllInactiveProduct();
 }

@@ -14,6 +14,7 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
+@Table(indexes = @Index(columnList = "idUser, status"))
 public class ShoppingCart {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -24,9 +25,9 @@ public class ShoppingCart {
     @Column(length = 20)
     private String status;
 
-    @ManyToMany(cascade = CascadeType.ALL)
-    @JoinTable(name = "product_shopping_cart",
-            joinColumns = {@JoinColumn(name = "shopping_id")},
-            inverseJoinColumns = {@JoinColumn(name = "product_id")})
+    // Liên kết qua cột id_shopping_cart của ShoppingCartDetail (cột này do ShoppingCartDetail.idShoppingCart ghi).
+    // orphanRemoval: bỏ 1 dòng khỏi danh sách thì dòng đó bị xoá khỏi DB.
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = "idShoppingCart", insertable = false, updatable = false)
     private List<ShoppingCartDetail> productDetails;
 }

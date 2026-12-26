@@ -21,7 +21,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 @RestController
-@CrossOrigin("*")
 @RequestMapping("/api/admin")
 @RequiredArgsConstructor
 public class AdminController {

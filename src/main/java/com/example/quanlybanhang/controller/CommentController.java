@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@CrossOrigin("*")
 @RequestMapping("/api/comments")
 @RequiredArgsConstructor
 public class CommentController {
@@ -33,8 +32,8 @@ public class CommentController {
 
     @GetMapping("/get-comment")
     public ResponseEntity<Object> getAllCommentByProductAndUser(@RequestParam Long idProduct,
-                                                                @RequestParam Long idUer) {
-        List<Comment> list = commentService.findAllCommentByProductIdAndUserId(idProduct, idUer);
+                                                                @RequestParam Long idUser) {
+        List<Comment> list = commentService.findAllCommentByProductIdAndUserId(idProduct, idUser);
         return new ResponseEntity<>(list, HttpStatus.OK);
     }
 

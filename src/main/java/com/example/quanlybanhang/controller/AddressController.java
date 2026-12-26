@@ -1,24 +1,22 @@
 package com.example.quanlybanhang.controller;
 
-import com.example.quanlybanhang.common.CommonUtils;
 import com.example.quanlybanhang.constant.AddressConstants;
 import com.example.quanlybanhang.dto.LocationDTO;
 import com.example.quanlybanhang.models.Address;
 import com.example.quanlybanhang.service.AddressService;
 import com.example.quanlybanhang.service.UserService;
-import com.fasterxml.jackson.core.JsonProcessingException;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.http.*;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.util.CollectionUtils;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.util.UriComponentsBuilder;
 
-import java.util.Collections;
 import java.util.List;
 
 @RestController
-@CrossOrigin("*")
 @RequestMapping("/api/address")
 @RequiredArgsConstructor
 public class AddressController {
@@ -84,38 +82,33 @@ public class AddressController {
     }
 
     @GetMapping("/getAllProvince")
-    public ResponseEntity<?> getAllProvince() throws JsonProcessingException {
-        String url = AddressConstants.ADDRESS_DOMAIN + "/provinces?page=0&size=1000";
-        String jsonResponse = getJsonResponse(url);
-        LocationDTO responseData = CommonUtils.intObjectMapper().readValue(jsonResponse, LocationDTO.class);
-        return new ResponseEntity<>(responseData, HttpStatus.OK);
+    public ResponseEntity<?> getAllProvince() {
+        return new ResponseEntity<>(getLocation("/provinces", null), HttpStatus.OK);
     }
 
     @GetMapping("/getAllDistrict")
     public ResponseEntity<?> getAllDistrict(@RequestParam String idProvince,
-                                            @RequestParam(required = false) String query) throws JsonProcessingException {
-        query = StringUtils.isNotEmpty(query) ? "&query=" + query : "";
-        String url = AddressConstants.ADDRESS_DOMAIN + "/districts/" + idProvince + "?page=0&size=1000" + query;
-        String jsonResponse = getJsonResponse(url);
-        LocationDTO responseData = CommonUtils.intObjectMapper().readValue(jsonResponse, LocationDTO.class);
-        return new ResponseEntity<>(responseData, HttpStatus.OK);
+                                            @RequestParam(required = false) String query) {
+        return new ResponseEntity<>(getLocation("/districts/" + idProvince, query), HttpStatus.OK);
     }
 
     @GetMapping("/getAllWard")
     public ResponseEntity<?> getAllWard(@RequestParam String districtId,
-                                        @RequestParam(required = false) String query) throws JsonProcessingException {
-        query = StringUtils.isNotEmpty(query) ? "&query=" + query : "";
-        String url = AddressConstants.ADDRESS_DOMAIN + "/wards/" + districtId + "?page=0&size=1000" + query;
-        String jsonResponse = getJsonResponse(url);
-        LocationDTO responseData = CommonUtils.intObjectMapper().readValue(jsonResponse, LocationDTO.class);
-        return new ResponseEntity<>(responseData, HttpStatus.OK);
+                                        @RequestParam(required = false) String query) {
+        return new ResponseEntity<>(getLocation("/wards/" + districtId, query), HttpStatus.OK);
     }
 
-    private String getJsonResponse(String url) {
-        HttpHeaders headers = new HttpHeaders();
-        headers.setAccept(Collections.singletonList(MediaType.APPLICATION_JSON));
-        HttpEntity<Void> entity = new HttpEntity<>(headers);
-        ResponseEntity<?> responseEntity = restTemplate.exchange(url, HttpMethod.GET, entity, String.class);
-        return (String) responseEntity.getBody();
+    /**
+     * Gọi API địa chỉ bên ngoài; RestTemplate tự đổi JSON sang LocationDTO.
+     * Dùng UriComponentsBuilder để từ khoá tìm kiếm (có dấu, khoảng trắng, &...) được mã hoá đúng.
+     */
+    private LocationDTO getLocation(String path, String query) {
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(AddressConstants.ADDRESS_DOMAIN + path)
+                .queryParam("page", 0)
+                .queryParam("size", 1000);
+        if (StringUtils.isNotEmpty(query)) {
+            builder.queryParam("query", query);
+        }
+        return restTemplate.getForObject(builder.encode().build().toUri(), LocationDTO.class);
     }
 }

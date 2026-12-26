@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.*;
 import java.io.IOException;
 
 @RestController
-@CrossOrigin("*")
 @RequestMapping("/api/orders")
 @RequiredArgsConstructor
 public class ShoppingCartController {
@@ -34,14 +33,14 @@ public class ShoppingCartController {
         return new ResponseEntity<>(HttpStatus.OK);
     }
 
-    @GetMapping("/decrease-product")
+    @PutMapping("/decrease-product")
     public ResponseEntity<Object> decreaseProduct(@RequestParam Long idUser,
                                                   @RequestParam Long idProduct) {
         shoppingCartService.decreaseProduct(idUser, idProduct);
         return new ResponseEntity<>(HttpStatus.OK);
     }
 
-    @GetMapping("/increase-product")
+    @PutMapping("/increase-product")
     public ResponseEntity<Object> increaseProduct(@RequestParam Long idUser,
                                                   @RequestParam Long idProduct) {
         shoppingCartService.increaseProduct(idUser, idProduct);

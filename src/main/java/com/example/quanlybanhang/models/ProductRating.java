@@ -13,6 +13,7 @@ import java.util.Date;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
+@Table(indexes = @Index(columnList = "productId, idUser"))
 public class ProductRating {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

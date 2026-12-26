@@ -15,6 +15,7 @@ import java.util.Date;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
+@Table(indexes = @Index(columnList = "idUser, status"))
 public class Address {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

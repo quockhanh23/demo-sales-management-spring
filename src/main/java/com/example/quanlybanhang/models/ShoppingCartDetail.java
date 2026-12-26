@@ -14,13 +14,13 @@ import java.util.Date;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
+@Table(indexes = @Index(columnList = "idShoppingCart, idProduct"))
 public class ShoppingCartDetail {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private Long idShoppingCart;
     private Long idProduct;
-    @Column(length = 1)
     private int quantity;
     private Date createdAt;
     private Date updatedAt;

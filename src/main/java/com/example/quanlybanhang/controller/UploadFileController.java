@@ -16,7 +16,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 
 @RestController
-@CrossOrigin("*")
 @RequestMapping("/api/uploads")
 @RequiredArgsConstructor
 public class UploadFileController {

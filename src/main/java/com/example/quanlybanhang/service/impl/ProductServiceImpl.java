@@ -17,6 +17,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 
 import java.io.IOException;
@@ -121,8 +122,13 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    @Transactional
     public void updateProduct(Product productRequest, Long idProduct) {
-        Product product = checkExistProduct(idProduct);
+        // Khoá dòng sản phẩm (giống lúc đặt hàng trừ kho) để không ghi đè số lượng
+        // khi có đơn hàng đang trừ kho cùng lúc
+        Product product = productRepository.findAllByIdProductInForUpdate(List.of(idProduct))
+                .stream().findFirst()
+                .orElseThrow(() -> new InvalidException(MessageConstants.NOT_FOUND_PRODUCT));
         validateProductFields(productRequest.getProductName(), productRequest.getPrice(),
                 productRequest.getDescription());
         if (productRequest.getQuantity() < 0) {
@@ -165,6 +171,11 @@ public class ProductServiceImpl implements ProductService {
         List<Product> productList = page.getContent();
         List<ProductDTO> productDTOList = convertToProductDTO(productList);
         return new PageImpl<>(productDTOList, pageable, page.getTotalElements());
+    }
+
+    @Override
+    public List<ProductDTO> getAllInactiveProduct() throws IOException {
+        return convertToProductDTO(productRepository.getAllInactiveProduct());
     }
 
     /**

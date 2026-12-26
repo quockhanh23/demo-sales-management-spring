@@ -16,6 +16,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 import java.util.Date;
+import java.util.Objects;
 import java.util.Optional;
 
 @Service
@@ -44,6 +45,10 @@ public class UserServiceImpl implements UserService {
         }
         if (StringUtils.isEmpty(password) || !password.equals(user.get().getPassword())) {
             throw new InvalidException(MessageConstants.WRONG_PASS);
+        }
+        // Kiểm tra tài khoản bị khoá luôn ở đây, không phải tìm user thêm lần nữa
+        if (SalesManagementConstants.STATUS_USER_BANED.equals(user.get().getStatus())) {
+            throw new InvalidException(MessageConstants.USER_HAS_BANED);
         }
     }
 
@@ -81,7 +86,7 @@ public class UserServiceImpl implements UserService {
         if (StringUtils.isEmpty(resetPassword.getNewPassword())) {
             throw new InvalidException("Bạn chưa nhập mật khẩu mới");
         } else if (resetPassword.getNewPassword().length() > 32 || resetPassword.getNewPassword().length() < 6) {
-            throw new InvalidException("Mật khẩu phải lớn hơn 6 hoặc nhỏ hơn 32 kí tự");
+            throw new InvalidException("Mật khẩu phải từ 6 đến 32 kí tự");
         }
         if (!resetPassword.getNewPassword().equals(resetPassword.getConfirmPassword())) {
             throw new InvalidException("Xác nhận lại mật khẩu không đúng");
@@ -106,6 +111,16 @@ public class UserServiceImpl implements UserService {
         }
         if (StringUtils.isNotEmpty(userUpdate.getPhone())) {
             user.setPhone(userUpdate.getPhone());
+        }
+        // Không gửi thì giữ giá trị cũ
+        if (Objects.nonNull(userUpdate.getDateOfBirth())) {
+            if (userUpdate.getDateOfBirth().after(new Date())) {
+                throw new InvalidException("Ngày sinh không được ở tương lai");
+            }
+            user.setDateOfBirth(userUpdate.getDateOfBirth());
+        }
+        if (StringUtils.isNotEmpty(userUpdate.getAvatar())) {
+            user.setAvatar(userUpdate.getAvatar());
         }
         user.setUpdatedAt(new Date());
         user = userRepository.save(user);
@@ -139,7 +154,7 @@ public class UserServiceImpl implements UserService {
         }
         if (StringUtils.isEmpty(user.getPassword())
                 || user.getPassword().length() > 32 || user.getPassword().length() < 6) {
-            throw new InvalidException("Mật khẩu phải lớn hơn 6 hoặc nhỏ hơn 32 kí tự");
+            throw new InvalidException("Mật khẩu phải từ 6 đến 32 kí tự");
         }
         if (!user.getPassword().equals(user.getConfirmPassword())) {
             throw new InvalidException("Xác nhận lại mật khẩu không đúng");
@@ -174,16 +189,6 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public void checkBannerUser(String username) {
-        Optional<User> user = findUserByUsername(username);
-        if (user.isEmpty()) {
-            throw new InvalidException(MessageConstants.NOT_FOUND_USER);
-        }
-        if (SalesManagementConstants.STATUS_USER_BANED.equals(user.get().getStatus())) {
-            throw new InvalidException(MessageConstants.USER_HAS_BANED);
-        }
-    }
-
     public User checkExistUser(Long idUser) {
         Optional<User> user = findById(idUser);
         if (user.isEmpty()) {
@@ -204,6 +209,16 @@ public class UserServiceImpl implements UserService {
     @Override
     public User checkActiveUser(Long idUser) {
         User user = checkExistUser(idUser);
+        if (SalesManagementConstants.STATUS_USER_BANED.equals(user.getStatus())) {
+            throw new InvalidException(MessageConstants.USER_HAS_BANED);
+        }
+        return user;
+    }
+
+    @Override
+    public User lockActiveUser(Long idUser) {
+        User user = userRepository.findByIdForUpdate(idUser)
+                .orElseThrow(() -> new InvalidException(MessageConstants.NOT_FOUND_USER));
         if (SalesManagementConstants.STATUS_USER_BANED.equals(user.getStatus())) {
             throw new InvalidException(MessageConstants.USER_HAS_BANED);
         }

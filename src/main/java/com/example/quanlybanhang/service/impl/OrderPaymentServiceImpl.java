@@ -70,7 +70,7 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
     @Transactional
     public OrderPayment createOrderPayment(OrderPayment orderPayment) {
         validateOrderPayment(orderPayment);
-        userService.checkActiveUser(orderPayment.getIdUser());
+        userService.lockActiveUser(orderPayment.getIdUser());
 
         // Mỗi giỏ chỉ được tạo 1 đơn (kể cả đơn đã huỷ: giỏ đã được hoàn kho, tạo đơn mới sẽ làm lệch tồn kho)
         if (orderPaymentRepository.existsByIdShoppingCart(orderPayment.getIdShoppingCart())) {
@@ -182,11 +182,13 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
     }
 
     /**
-     * Đánh dấu quá hạn cho đơn ORDER_CONFIRM đã qua ngày giao dự kiến.
+     * Đánh dấu quá hạn cho đơn chưa giao xong (vừa đặt hoặc đã xác nhận) mà đã qua ngày giao dự kiến.
      * Trả về true nếu có thay đổi (cần lưu).
      */
     private boolean refreshEstimatedOverdue(OrderPayment orderPayment) {
-        if (OrderPaymentStatus.ORDER_CONFIRM.equals(orderPayment.getOrderPaymentStatus())
+        boolean notDelivered = OrderPaymentStatus.ORDER_SUCCESSFUL.equals(orderPayment.getOrderPaymentStatus())
+                || OrderPaymentStatus.ORDER_CONFIRM.equals(orderPayment.getOrderPaymentStatus());
+        if (notDelivered
                 && !orderPayment.isEstimatedOverdue()
                 && checkEstimatedOverdue(orderPayment.getEstimatedDelivery())) {
             orderPayment.setEstimatedOverdue(true);
