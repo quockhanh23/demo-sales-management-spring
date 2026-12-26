@@ -31,7 +31,7 @@ public class AddressController {
     public ResponseEntity<Object> getAddressInUse(@RequestParam Long idUser) {
         userService.checkExistUser(idUser);
         List<Address> addressList = addressService.getAllByIdUser(idUser);
-        Address address = null;
+        Address address = new Address();
         if (!CollectionUtils.isEmpty(addressList)) {
             address = addressList.stream()
                     .filter(i -> Boolean.TRUE.equals(i.getInUse()))

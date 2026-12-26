@@ -6,6 +6,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.DynamicUpdate;
 
 import java.util.Date;
 
@@ -14,6 +15,7 @@ import java.util.Date;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
+@DynamicUpdate // chỉ ghi cột có thay đổi, để 2 thao tác cùng lúc (sửa hồ sơ, đổi mật khẩu, khoá) không đè lên nhau
 public class User {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

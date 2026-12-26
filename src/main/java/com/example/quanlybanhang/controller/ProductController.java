@@ -72,7 +72,8 @@ public class ProductController {
                                                     @RequestParam(defaultValue = "0", required = false) int page,
                                                     @RequestParam(defaultValue = "10", required = false) int size)
             throws IOException {
-        if (page < 0 || size <= 0 || size > 100) {
+        // Vị trí bắt đầu (page * size) phải vừa kiểu int, nếu không câu truy vấn sẽ lỗi
+        if (page < 0 || size <= 0 || size > 100 || (long) page * size > Integer.MAX_VALUE) {
             throw new InvalidException("Tham số phân trang không hợp lệ");
         }
         Pageable pageable = PageRequest.of(page, size);
@@ -87,7 +88,7 @@ public class ProductController {
     }
 
     @GetMapping("/detailProduct")
-    public ResponseEntity<Object> getDetailProduct(@RequestParam Long idProduct) throws IOException {
+    public ResponseEntity<Object> getDetailProduct(@RequestParam Long idProduct) {
         ProductDTO productDTO = new ProductDTO();
         Product product = productService.checkExistProduct(idProduct);
         if (product.isDelete()) {

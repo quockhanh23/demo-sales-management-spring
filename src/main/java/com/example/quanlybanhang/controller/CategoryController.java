@@ -24,6 +24,9 @@ public class CategoryController {
     private static final int CONTENT_MAX_LENGTH = 100;
     private static final String DUPLICATE_CONTENT_MESSAGE = "Danh mục này đã tồn tại";
 
+    // Kiểm tra trùng tên và lưu phải chạy lần lượt, nếu không 2 request cùng lúc sẽ tạo 2 danh mục trùng tên
+    private final Object contentLock = new Object();
+
     private final CategoryRepository categoryRepository;
     private final ProductRepository productRepository;
     private final UserService userService;
@@ -40,12 +43,8 @@ public class CategoryController {
         userService.checkRoleAdmin(idUser);
         category.setId(null);
         String content = validateContent(category.getContent());
-        if (isDuplicateContent(content, null)) {
-            throw new InvalidException(DUPLICATE_CONTENT_MESSAGE);
-        }
-        category.setContent(content);
         category.setCreatedAt(new Date());
-        categoryRepository.save(category);
+        saveWithUniqueContent(category, content);
         return new ResponseEntity<>(HttpStatus.CREATED);
     }
 
@@ -66,13 +65,19 @@ public class CategoryController {
         userService.checkRoleAdmin(idUser);
         Category existCategory = checkExistCategory(idCategory);
         String content = validateContent(category.getContent());
-        if (isDuplicateContent(content, idCategory)) {
-            throw new InvalidException(DUPLICATE_CONTENT_MESSAGE);
-        }
-        existCategory.setContent(content);
         existCategory.setUpdatedAt(new Date());
-        categoryRepository.save(existCategory);
+        saveWithUniqueContent(existCategory, content);
         return new ResponseEntity<>(HttpStatus.OK);
+    }
+
+    private void saveWithUniqueContent(Category category, String content) {
+        synchronized (contentLock) {
+            if (isDuplicateContent(content, category.getId())) {
+                throw new InvalidException(DUPLICATE_CONTENT_MESSAGE);
+            }
+            category.setContent(content);
+            categoryRepository.save(category);
+        }
     }
 
     private Category checkExistCategory(Long idCategory) {
