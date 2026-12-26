@@ -4,7 +4,7 @@ import com.example.quanlybanhang.common.AddressStatus;
 import com.example.quanlybanhang.common.OrderPaymentStatus;
 import com.example.quanlybanhang.constant.MessageConstants;
 import com.example.quanlybanhang.constant.SalesManagementConstants;
-import com.example.quanlybanhang.exeption.InvalidException;
+import com.example.quanlybanhang.exception.InvalidException;
 import com.example.quanlybanhang.models.User;
 import com.example.quanlybanhang.models.Address;
 import com.example.quanlybanhang.models.OrderPayment;
@@ -44,6 +44,15 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
             Set.of(OrderPaymentStatus.DELIVERY_SUCCESSFUL, OrderPaymentStatus.ORDER_CANCELLED),
             OrderPaymentStatus.DELIVERY_SUCCESSFUL,
             Set.of(OrderPaymentStatus.ORDER_RETURN)
+    );
+
+    /** Tên trạng thái để báo cho người dùng, giống chữ hiển thị trên giao diện */
+    private static final Map<OrderPaymentStatus, String> STATUS_LABELS = Map.of(
+            OrderPaymentStatus.ORDER_SUCCESSFUL, "Đặt hàng thành công",
+            OrderPaymentStatus.ORDER_CONFIRM, "Đang giao hàng",
+            OrderPaymentStatus.DELIVERY_SUCCESSFUL, "Đã giao hàng",
+            OrderPaymentStatus.ORDER_CANCELLED, "Đã hủy",
+            OrderPaymentStatus.ORDER_RETURN, "Đã trả hàng"
     );
 
     private static final List<OrderPaymentStatus> NOT_DELIVERED_STATUSES =
@@ -171,7 +180,8 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
         }
         OrderPaymentStatus currentStatus = orderPayment.getOrderPaymentStatus();
         if (!ALLOWED_TRANSITIONS.getOrDefault(currentStatus, Set.of()).contains(status)) {
-            throw new InvalidException("Không thể chuyển đơn hàng từ trạng thái " + currentStatus + " sang " + status);
+            throw new InvalidException("Không thể chuyển đơn hàng từ \"" + STATUS_LABELS.get(currentStatus)
+                    + "\" sang \"" + STATUS_LABELS.get(status) + "\"");
         }
         // Huỷ hoặc trả hàng thì hoàn lại tồn kho
         if (OrderPaymentStatus.ORDER_CANCELLED.equals(status) || OrderPaymentStatus.ORDER_RETURN.equals(status)) {

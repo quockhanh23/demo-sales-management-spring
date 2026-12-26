@@ -4,7 +4,7 @@ import com.example.quanlybanhang.common.OrderPaymentStatus;
 import com.example.quanlybanhang.constant.MessageConstants;
 import com.example.quanlybanhang.constant.SalesManagementConstants;
 import com.example.quanlybanhang.dto.UserDTO;
-import com.example.quanlybanhang.exeption.InvalidException;
+import com.example.quanlybanhang.exception.InvalidException;
 import com.example.quanlybanhang.models.OrderPayment;
 import com.example.quanlybanhang.models.User;
 import com.example.quanlybanhang.repository.OrderPaymentRepository;

@@ -1,6 +1,6 @@
 package com.example.quanlybanhang.controller;
 
-import com.example.quanlybanhang.exeption.InvalidException;
+import com.example.quanlybanhang.exception.InvalidException;
 import com.example.quanlybanhang.models.Category;
 import com.example.quanlybanhang.repository.CategoryRepository;
 import com.example.quanlybanhang.repository.ProductRepository;

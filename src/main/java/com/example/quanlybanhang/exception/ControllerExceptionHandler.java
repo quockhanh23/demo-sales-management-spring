@@ -1,4 +1,4 @@
-package com.example.quanlybanhang.exeption;
+package com.example.quanlybanhang.exception;
 
 import org.springframework.beans.TypeMismatchException;
 import org.springframework.http.HttpStatus;

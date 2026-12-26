@@ -2,7 +2,7 @@ package com.example.quanlybanhang.service.impl;
 
 import com.example.quanlybanhang.common.OrderPaymentStatus;
 import com.example.quanlybanhang.common.ShoppingCartDetailStatus;
-import com.example.quanlybanhang.exeption.InvalidException;
+import com.example.quanlybanhang.exception.InvalidException;
 import com.example.quanlybanhang.repository.OrderPaymentRepository;
 import com.example.quanlybanhang.models.ProductRating;
 import com.example.quanlybanhang.repository.ProductRatingRepository;

@@ -1,4 +1,4 @@
-package com.example.quanlybanhang.exeption;
+package com.example.quanlybanhang.exception;
 
 import lombok.Getter;
 import lombok.NoArgsConstructor;

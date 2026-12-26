@@ -7,7 +7,7 @@ import com.example.quanlybanhang.constant.SalesManagementConstants;
 import com.example.quanlybanhang.constant.UploadFileConstant;
 import com.example.quanlybanhang.dto.ProductDTO;
 import com.example.quanlybanhang.dto.UpdateProductRequest;
-import com.example.quanlybanhang.exeption.InvalidException;
+import com.example.quanlybanhang.exception.InvalidException;
 import com.example.quanlybanhang.models.Product;
 import com.example.quanlybanhang.repository.CategoryRepository;
 import com.example.quanlybanhang.repository.ProductRepository;

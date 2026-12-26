@@ -4,7 +4,7 @@ import com.example.quanlybanhang.constant.MessageConstants;
 import com.example.quanlybanhang.constant.SalesManagementConstants;
 import com.example.quanlybanhang.dto.CommentDTO;
 import com.example.quanlybanhang.dto.CommentResponse;
-import com.example.quanlybanhang.exeption.InvalidException;
+import com.example.quanlybanhang.exception.InvalidException;
 import com.example.quanlybanhang.models.Comment;
 import com.example.quanlybanhang.models.Product;
 import com.example.quanlybanhang.models.User;

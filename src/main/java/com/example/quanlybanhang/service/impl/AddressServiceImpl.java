@@ -2,7 +2,7 @@ package com.example.quanlybanhang.service.impl;
 
 import com.example.quanlybanhang.common.AddressStatus;
 import com.example.quanlybanhang.constant.MessageConstants;
-import com.example.quanlybanhang.exeption.InvalidException;
+import com.example.quanlybanhang.exception.InvalidException;
 import com.example.quanlybanhang.models.Address;
 import com.example.quanlybanhang.repository.AddressRepository;
 import com.example.quanlybanhang.repository.UserRepository;
