@@ -2,6 +2,7 @@ package com.example.quanlybanhang.controller;
 
 
 import com.example.quanlybanhang.dto.CommentDTO;
+import com.example.quanlybanhang.dto.CommentResponse;
 import com.example.quanlybanhang.models.Comment;
 import com.example.quanlybanhang.service.CommentService;
 import lombok.RequiredArgsConstructor;
@@ -20,20 +21,20 @@ public class CommentController {
 
     @GetMapping("/get-comment-by-user")
     public ResponseEntity<Object> getAllCommentByUser(@RequestParam Long idUser) {
-        List<Comment> list = commentService.findAllCommentByUserId(idUser);
+        List<CommentResponse> list = commentService.findAllCommentByUserId(idUser);
         return new ResponseEntity<>(list, HttpStatus.OK);
     }
 
     @GetMapping("/get-comment-by-product")
     public ResponseEntity<Object> getAllCommentByProduct(@RequestParam Long idProduct) {
-        List<Comment> list = commentService.findAllCommentByProductId(idProduct);
+        List<CommentResponse> list = commentService.findAllCommentByProductId(idProduct);
         return new ResponseEntity<>(list, HttpStatus.OK);
     }
 
     @GetMapping("/get-comment")
     public ResponseEntity<Object> getAllCommentByProductAndUser(@RequestParam Long idProduct,
                                                                 @RequestParam Long idUser) {
-        List<Comment> list = commentService.findAllCommentByProductIdAndUserId(idProduct, idUser);
+        List<CommentResponse> list = commentService.findAllCommentByProductIdAndUserId(idProduct, idUser);
         return new ResponseEntity<>(list, HttpStatus.OK);
     }
 
@@ -41,7 +42,9 @@ public class CommentController {
     public ResponseEntity<Object> createComment(@RequestBody CommentDTO commentDTO) {
         Comment comment = commentService.createComment(commentDTO);
         commentService.save(comment);
-        return new ResponseEntity<>(comment, HttpStatus.CREATED);
+        CommentResponse response = new CommentResponse(comment.getId(), comment.getContent(), comment.getCreatedAt(),
+                comment.getUser().getId(), comment.getUser().getUsername());
+        return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
     @DeleteMapping("/delete")

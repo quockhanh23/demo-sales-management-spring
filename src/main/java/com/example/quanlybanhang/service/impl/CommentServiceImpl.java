@@ -3,6 +3,7 @@ package com.example.quanlybanhang.service.impl;
 import com.example.quanlybanhang.constant.MessageConstants;
 import com.example.quanlybanhang.constant.SalesManagementConstants;
 import com.example.quanlybanhang.dto.CommentDTO;
+import com.example.quanlybanhang.dto.CommentResponse;
 import com.example.quanlybanhang.exeption.InvalidException;
 import com.example.quanlybanhang.models.Comment;
 import com.example.quanlybanhang.models.Product;
@@ -14,7 +15,6 @@ import com.example.quanlybanhang.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
-import org.springframework.util.CollectionUtils;
 
 import java.util.*;
 
@@ -29,24 +29,18 @@ public class CommentServiceImpl implements CommentService {
     private final ProductService productService;
 
     @Override
-    public List<Comment> findAllCommentByUserId(Long idUser) {
-        List<Comment> commentList = commentRepository.findCommentByUserId(idUser);
-        if (CollectionUtils.isEmpty(commentList)) commentList = new ArrayList<>();
-        return commentList;
+    public List<CommentResponse> findAllCommentByUserId(Long idUser) {
+        return commentRepository.findCommentByUserId(idUser);
     }
 
     @Override
-    public List<Comment> findAllCommentByProductId(Long idProduct) {
-        List<Comment> commentList = commentRepository.findCommentByProductId(idProduct);
-        if (CollectionUtils.isEmpty(commentList)) commentList = new ArrayList<>();
-        return commentList;
+    public List<CommentResponse> findAllCommentByProductId(Long idProduct) {
+        return commentRepository.findCommentByProductId(idProduct);
     }
 
     @Override
-    public List<Comment> findAllCommentByProductIdAndUserId(Long idProduct, Long idUser) {
-        List<Comment> commentList = commentRepository.findAllCommentByProductIdAndUserId(idProduct, idUser);
-        if (CollectionUtils.isEmpty(commentList)) commentList = new ArrayList<>();
-        return commentList;
+    public List<CommentResponse> findAllCommentByProductIdAndUserId(Long idProduct, Long idUser) {
+        return commentRepository.findAllCommentByProductIdAndUserId(idProduct, idUser);
     }
 
     @Override
