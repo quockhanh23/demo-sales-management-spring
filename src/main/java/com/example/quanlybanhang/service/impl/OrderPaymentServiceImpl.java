@@ -201,7 +201,8 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
 
     @Override
     @Transactional
-    public OrderPayment requestReturn(Long idOrderPayment, Long idUser) {
+    public OrderPayment requestReturn(Long idOrderPayment, Long idUser, String reason) {
+        String validReason = validateReason(reason, "Bạn chưa nhập lý do trả hàng");
         // Khoá dòng: bấm đúp hoặc admin đang duyệt cùng lúc thì chạy lần lượt
         OrderPayment orderPayment = lockOrder(idOrderPayment);
         userService.checkExistUser(idUser);
@@ -214,16 +215,20 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
         if (Objects.nonNull(orderPayment.getReturnRequestedAt())) {
             throw new InvalidException("Đơn hàng này đang chờ duyệt trả hàng");
         }
+        if (Objects.nonNull(orderPayment.getReturnRejectedAt())) {
+            throw new InvalidException("Yêu cầu trả hàng của đơn này đã bị từ chối, không thể gửi lại");
+        }
         Date now = new Date();
         orderPayment.setReturnRequestedAt(now);
-        orderPayment.setReturnRejectedAt(null);
         orderPayment.setUpdatedAt(now);
+        saveReturnHistory(idOrderPayment, OrderPaymentHistory.EVENT_RETURN_REQUESTED, validReason);
         return orderPaymentRepository.save(orderPayment);
     }
 
     @Override
     @Transactional
-    public OrderPayment rejectReturn(Long idOrderPayment, Long idAdmin) {
+    public OrderPayment rejectReturn(Long idOrderPayment, Long idAdmin, String reason) {
+        String validReason = validateReason(reason, "Bạn chưa nhập lý do từ chối");
         OrderPayment orderPayment = lockOrder(idOrderPayment);
         userService.checkRoleAdmin(idAdmin);
         if (!OrderPaymentStatus.DELIVERY_SUCCESSFUL.equals(orderPayment.getOrderPaymentStatus())
@@ -234,7 +239,27 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
         orderPayment.setReturnRequestedAt(null);
         orderPayment.setReturnRejectedAt(now);
         orderPayment.setUpdatedAt(now);
+        saveReturnHistory(idOrderPayment, OrderPaymentHistory.EVENT_RETURN_REJECTED, validReason);
         return orderPaymentRepository.save(orderPayment);
+    }
+
+    private String validateReason(String reason, String emptyMessage) {
+        if (StringUtils.isBlank(reason)) {
+            throw new InvalidException(emptyMessage);
+        }
+        String trimmed = reason.trim();
+        if (trimmed.length() > NOTE_MAX_LENGTH) {
+            throw new InvalidException("Lý do không quá " + NOTE_MAX_LENGTH + " kí tự");
+        }
+        return trimmed;
+    }
+
+    /** Yêu cầu / từ chối trả hàng không đổi trạng thái đơn nên ghi vào lịch sử bằng event */
+    private void saveReturnHistory(Long idOrderPayment, String event, String reason) {
+        OrderPaymentHistory history = initOrderPaymentHistory(null, idOrderPayment);
+        history.setEvent(event);
+        history.setNote(reason);
+        orderPaymentHistoryRepository.save(history);
     }
 
     private OrderPayment lockOrder(Long idOrderPayment) {

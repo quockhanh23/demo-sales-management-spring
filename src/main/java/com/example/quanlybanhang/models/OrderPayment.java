@@ -41,7 +41,7 @@ public class OrderPayment {
     // chỉ nhận các trạng thái cũ và ddl-auto=update không sửa ràng buộc đó
     /** Khác null: người mua đã gửi yêu cầu trả hàng, đang chờ admin duyệt */
     private Date returnRequestedAt;
-    /** Lần gần nhất admin từ chối yêu cầu trả hàng */
+    /** Khác null: admin đã từ chối yêu cầu trả hàng, người mua không gửi lại được */
     private Date returnRejectedAt;
 
 }

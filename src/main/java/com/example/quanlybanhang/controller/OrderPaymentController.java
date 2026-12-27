@@ -2,6 +2,7 @@ package com.example.quanlybanhang.controller;
 
 import com.example.quanlybanhang.common.CommonUtils;
 import com.example.quanlybanhang.common.OrderPaymentStatus;
+import com.example.quanlybanhang.dto.ReturnReasonRequest;
 import com.example.quanlybanhang.models.OrderPayment;
 import com.example.quanlybanhang.models.OrderPaymentHistory;
 import com.example.quanlybanhang.repository.OrderPaymentHistoryRepository;
@@ -39,13 +40,15 @@ public class OrderPaymentController {
     }
 
     @PutMapping("/request-return")
-    public ResponseEntity<Object> requestReturn(@RequestParam Long idOrderPayment, @RequestParam Long idUser) {
-        return new ResponseEntity<>(orderPaymentService.requestReturn(idOrderPayment, idUser), HttpStatus.OK);
+    public ResponseEntity<Object> requestReturn(@RequestParam Long idOrderPayment, @RequestParam Long idUser,
+                                                @RequestBody ReturnReasonRequest request) {
+        return new ResponseEntity<>(orderPaymentService.requestReturn(idOrderPayment, idUser, request.getReason()), HttpStatus.OK);
     }
 
     @PutMapping("/reject-return")
-    public ResponseEntity<Object> rejectReturn(@RequestParam Long idOrderPayment, @RequestParam Long idUser) {
-        return new ResponseEntity<>(orderPaymentService.rejectReturn(idOrderPayment, idUser), HttpStatus.OK);
+    public ResponseEntity<Object> rejectReturn(@RequestParam Long idOrderPayment, @RequestParam Long idUser,
+                                               @RequestBody ReturnReasonRequest request) {
+        return new ResponseEntity<>(orderPaymentService.rejectReturn(idOrderPayment, idUser, request.getReason()), HttpStatus.OK);
     }
 
     @GetMapping("/get-return-requested")
@@ -91,7 +94,7 @@ public class OrderPaymentController {
         OrderPayment orderPayment = orderPaymentService.getDetailOrderPayment(idOrderPayment);
         userService.checkOwnerOrAdmin(idUser, orderPayment.getIdUser());
         List<OrderPaymentHistory> orderPaymentHistories = orderPaymentHistoryRepository
-                .getAllByIdOrderPayment(idOrderPayment);
+                .getAllByIdOrderPaymentOrderByIdAsc(idOrderPayment);
         return new ResponseEntity<>(orderPaymentHistories, HttpStatus.OK);
     }
 }

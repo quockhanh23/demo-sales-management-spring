@@ -24,4 +24,12 @@ public class OrderPaymentHistory {
     @Column(length = 20)
     private OrderPaymentStatus status;
     private Date createdAt;
+    public static final String EVENT_RETURN_REQUESTED = "RETURN_REQUESTED";
+    public static final String EVENT_RETURN_REJECTED = "RETURN_REJECTED";
+    /** Việc không làm đổi trạng thái đơn (EVENT_...); khi đó status để null */
+    @Column(length = 30)
+    private String event;
+    /** Lý do yêu cầu / từ chối trả hàng */
+    @Column(length = 500)
+    private String note;
 }

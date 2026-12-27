@@ -9,5 +9,5 @@ import java.util.List;
 @Repository
 public interface OrderPaymentHistoryRepository extends JpaRepository<OrderPaymentHistory, Long> {
 
-    List<OrderPaymentHistory> getAllByIdOrderPayment(Long idOrder);
+    List<OrderPaymentHistory> getAllByIdOrderPaymentOrderByIdAsc(Long idOrder);
 }
