@@ -38,14 +38,13 @@ public class AddressServiceImpl implements AddressService {
         if (StringUtils.isEmpty(address.getDistrict())) {
             throw new InvalidException("Bạn chưa nhập địa chỉ Quận/Huyện");
         }
-        if (StringUtils.isEmpty(address.getWard())) {
-            throw new InvalidException("Bạn chưa nhập địa chỉ Phường/Xã");
-        }
+        // Phường/xã được để trống: huyện đảo như Lý Sơn, Côn Đảo không có xã (giao diện bắt buộc chọn với các huyện còn lại)
+        address.setWard(StringUtils.trimToNull(address.getWard()));
         if (StringUtils.isBlank(address.getAddress())) {
             throw new InvalidException("Bạn chưa nhập địa chỉ cụ thể");
         }
         if (address.getProvince().length() > 150 || address.getDistrict().length() > 150
-                || address.getWard().length() > 150) {
+                || StringUtils.length(address.getWard()) > 150) {
             throw new InvalidException("Tỉnh/Thành Phố, Quận/Huyện, Phường/Xã không quá 150 kí tự");
         }
         if (address.getAddress().length() > 300) {

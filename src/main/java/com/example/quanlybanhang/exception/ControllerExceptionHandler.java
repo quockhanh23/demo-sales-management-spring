@@ -27,7 +27,8 @@ public class ControllerExceptionHandler {
         }
         ErrorMessage message = new ErrorMessage();
         message.setStatusCode(HttpStatus.INTERNAL_SERVER_ERROR.value());
-        message.setMessage(exception.getMessage());
+        // Không trả nội dung lỗi (có thể chứa câu SQL) cho người dùng, chi tiết xem ở log
+        message.setMessage("Hệ thống đang gặp sự cố, vui lòng thử lại sau");
         message.setDescription(request.getDescription(false));
         exception.printStackTrace();
         return new ResponseEntity<>(message, HttpStatus.INTERNAL_SERVER_ERROR);

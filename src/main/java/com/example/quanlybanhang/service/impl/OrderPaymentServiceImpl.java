@@ -25,6 +25,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.*;
 
 @Service
@@ -274,11 +276,14 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
     }
 
     /**
-     * Đơn hàng quá hạn khi thời điểm hiện tại đã vượt qua ngày giao dự kiến.
+     * Đơn hàng quá hạn khi đã hết ngày giao dự kiến (giao diện chỉ hiện ngày nên không xét giờ phút).
      */
     private boolean checkEstimatedOverdue(Date estimatedDeliveryDate) {
         if (Objects.isNull(estimatedDeliveryDate)) return false;
-        return new Date().after(estimatedDeliveryDate);
+        ZoneId zone = ZoneId.systemDefault();
+        // Ngày đọc từ DB là java.sql.Timestamp, đổi qua millis để dùng được với mọi kiểu Date
+        LocalDate estimatedDay = new Date(estimatedDeliveryDate.getTime()).toInstant().atZone(zone).toLocalDate();
+        return LocalDate.now(zone).isAfter(estimatedDay);
     }
 
     @Override
