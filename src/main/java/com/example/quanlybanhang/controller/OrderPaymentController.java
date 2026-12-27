@@ -1,5 +1,6 @@
 package com.example.quanlybanhang.controller;
 
+import com.example.quanlybanhang.common.CommonUtils;
 import com.example.quanlybanhang.common.OrderPaymentStatus;
 import com.example.quanlybanhang.models.OrderPayment;
 import com.example.quanlybanhang.models.OrderPaymentHistory;
@@ -7,6 +8,7 @@ import com.example.quanlybanhang.repository.OrderPaymentHistoryRepository;
 import com.example.quanlybanhang.service.OrderPaymentService;
 import com.example.quanlybanhang.service.UserService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -38,18 +40,22 @@ public class OrderPaymentController {
 
     @GetMapping("/get-all-order-payment")
     public ResponseEntity<Object> getAllOrderPaymentByIdUserAndOrderPaymentStatus
-            (@RequestParam Long idUser, @RequestParam(required = false) OrderPaymentStatus orderPaymentStatus) {
-        List<OrderPayment> orderPaymentList = orderPaymentService
-                .getAllOrderPaymentByIdUserAndOrderPaymentStatus(idUser, orderPaymentStatus);
+            (@RequestParam Long idUser, @RequestParam(required = false) OrderPaymentStatus orderPaymentStatus,
+             @RequestParam(defaultValue = "0", required = false) int page,
+             @RequestParam(defaultValue = "10", required = false) int size) {
+        Page<OrderPayment> orderPaymentList = orderPaymentService
+                .getAllOrderPaymentByIdUserAndOrderPaymentStatus(idUser, orderPaymentStatus, CommonUtils.toPageable(page, size));
         return new ResponseEntity<>(orderPaymentList, HttpStatus.OK);
     }
 
     @GetMapping("/get-all-payment")
     public ResponseEntity<Object> getAllOrderPaymentByOrderPaymentStatus
-            (@RequestParam Long idUser, @RequestParam(required = false) OrderPaymentStatus orderPaymentStatus) {
+            (@RequestParam Long idUser, @RequestParam(required = false) OrderPaymentStatus orderPaymentStatus,
+             @RequestParam(defaultValue = "0", required = false) int page,
+             @RequestParam(defaultValue = "10", required = false) int size) {
         userService.checkRoleAdmin(idUser);
-        List<OrderPayment> orderPaymentList = orderPaymentService
-                .getAllOrderPaymentByOrderPaymentStatus(orderPaymentStatus);
+        Page<OrderPayment> orderPaymentList = orderPaymentService
+                .getAllOrderPaymentByOrderPaymentStatus(orderPaymentStatus, CommonUtils.toPageable(page, size));
         return new ResponseEntity<>(orderPaymentList, HttpStatus.OK);
     }
 

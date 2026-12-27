@@ -2,10 +2,13 @@ package com.example.quanlybanhang.service;
 
 import com.example.quanlybanhang.constant.UploadFileConstant;
 import com.example.quanlybanhang.exception.InvalidException;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.UUID;
@@ -13,28 +16,20 @@ import java.util.UUID;
 @Service
 public class UploadFileService {
 
-    public void directoryCreateInHardDrive() {
-        File dir = new File(UploadFileConstant.SRC_IMAGE_HARD_DRIVE);
-        if (!dir.exists()) {
-            if (dir.mkdir()) {
-                System.out.println("Directory is created!");
-            } else {
-                System.out.println("Directory already exists");
-                System.out.println("Failed to create directory!");
-            }
-        }
+    @Value("${app.upload.image-dir}")
+    private String imageDir;
+
+    public void directoryCreateInHardDrive() throws IOException {
+        Files.createDirectories(new File(UploadFileConstant.SRC_IMAGE_HARD_DRIVE).toPath());
     }
 
-    public void directoryCreateInProject() {
-        File dir = new File(UploadFileConstant.SRC_IMAGE_PROJECT);
-        if (!dir.exists()) {
-            if (dir.mkdir()) {
-                System.out.println("Directory is created!");
-            } else {
-                System.out.println("Directory already exists");
-                System.out.println("Failed to create directory!");
-            }
-        }
+    /**
+     * File ảnh trong thư mục upload (app.upload.image-dir); tạo thư mục, kể cả thư mục cha, nếu chưa có.
+     */
+    public File createImageFile(String fileName) throws IOException {
+        File dir = new File(imageDir);
+        Files.createDirectories(dir.toPath());
+        return new File(dir, fileName);
     }
 
     /**

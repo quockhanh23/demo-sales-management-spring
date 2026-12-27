@@ -15,6 +15,7 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.Date;
 import java.util.Objects;
 import java.util.Optional;
@@ -24,6 +25,7 @@ import java.util.Optional;
 public class UserServiceImpl implements UserService {
 
     private static final String INVALID_PHONE_MESSAGE = "Số điện thoại phải gồm đúng 10 chữ số";
+    private static final Instant MIN_DATE_OF_BIRTH = Instant.parse("1900-01-01T00:00:00Z");
 
     private final UserRepository userRepository;
 
@@ -117,9 +119,7 @@ public class UserServiceImpl implements UserService {
         }
         // Không gửi thì giữ giá trị cũ
         if (Objects.nonNull(userUpdate.getDateOfBirth())) {
-            if (userUpdate.getDateOfBirth().after(new Date())) {
-                throw new InvalidException("Ngày sinh không được ở tương lai");
-            }
+            validateDateOfBirth(userUpdate.getDateOfBirth());
             user.setDateOfBirth(userUpdate.getDateOfBirth());
         }
         if (StringUtils.isNotEmpty(userUpdate.getAvatar())) {
@@ -175,6 +175,8 @@ public class UserServiceImpl implements UserService {
         if (StringUtils.isNotEmpty(user.getFullName()) && user.getFullName().length() > 100) {
             throw new InvalidException("Họ tên vượt quá 100 kí tự");
         }
+        // Ngày sinh không bắt buộc
+        if (Objects.nonNull(user.getDateOfBirth())) validateDateOfBirth(user.getDateOfBirth());
         user.setStatus(SalesManagementConstants.STATUS_ACTIVE);
         // Đăng ký công khai luôn là người mua, không cho tự gán quyền admin
         user.setRole(SalesManagementConstants.ROLE_BUYER);
@@ -185,6 +187,16 @@ public class UserServiceImpl implements UserService {
         } catch (DataIntegrityViolationException e) {
             // 2 request đăng ký cùng username đồng thời: request sau bị ràng buộc unique chặn lại
             throw new InvalidException("Tên đăng nhập đã tồn tại");
+        }
+    }
+
+    private void validateDateOfBirth(Date dateOfBirth) {
+        if (dateOfBirth.after(new Date())) {
+            throw new InvalidException("Ngày sinh không được ở tương lai");
+        }
+        // Gõ thiếu số của năm (ví dụ 0199) vẫn là ngày hợp lệ với trình duyệt
+        if (dateOfBirth.toInstant().isBefore(MIN_DATE_OF_BIRTH)) {
+            throw new InvalidException("Ngày sinh phải từ năm 1900 trở đi");
         }
     }
 
@@ -208,15 +220,6 @@ public class UserServiceImpl implements UserService {
         if (!idUser.equals(idOwner) && !SalesManagementConstants.ROLE_ADMIN.equals(user.getRole())) {
             throw new InvalidException("Bạn không có quyền truy cập dữ liệu này");
         }
-    }
-
-    @Override
-    public User checkActiveUser(Long idUser) {
-        User user = checkExistUser(idUser);
-        if (SalesManagementConstants.STATUS_USER_BANED.equals(user.getStatus())) {
-            throw new InvalidException(MessageConstants.USER_HAS_BANED);
-        }
-        return user;
     }
 
     @Override

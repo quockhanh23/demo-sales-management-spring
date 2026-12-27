@@ -33,12 +33,7 @@ public interface UserService {
     void checkOwnerOrAdmin(Long idUser, Long idOwner);
 
     /**
-     * User phải tồn tại và không bị cấm (dùng cho các thao tác mua hàng).
-     */
-    User checkActiveUser(Long idUser);
-
-    /**
-     * Giống checkActiveUser nhưng khoá dòng user (phải gọi trong transaction)
+     * Kiểm tra user tồn tại, không bị cấm và khoá dòng user (phải gọi trong transaction)
      * để các thao tác giỏ hàng / đặt hàng của cùng 1 user không chạy chồng lên nhau.
      */
     User lockActiveUser(Long idUser);

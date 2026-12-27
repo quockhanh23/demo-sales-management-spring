@@ -2,6 +2,8 @@ package com.example.quanlybanhang.repository;
 
 import com.example.quanlybanhang.dto.CommentResponse;
 import com.example.quanlybanhang.models.Comment;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -19,8 +21,10 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
     @Query(SELECT_RESPONSE + "where u.id = :idUser order by c.id")
     List<CommentResponse> findCommentByUserId(@Param("idUser") Long idUser);
 
-    @Query(SELECT_RESPONSE + "where c.product.idProduct = :idProduct order by c.id")
-    List<CommentResponse> findCommentByProductId(@Param("idProduct") Long idProduct);
+    // Mới nhất trước, để bình luận vừa gửi nằm ở trang đầu
+    @Query(value = SELECT_RESPONSE + "where c.product.idProduct = :idProduct order by c.id desc",
+            countQuery = "select count(c) from Comment c where c.product.idProduct = :idProduct")
+    Page<CommentResponse> findCommentByProductId(@Param("idProduct") Long idProduct, Pageable pageable);
 
     @Query(SELECT_RESPONSE + "where c.product.idProduct = :idProduct and u.id = :idUser order by c.id")
     List<CommentResponse> findAllCommentByProductIdAndUserId(@Param("idProduct") Long idProduct,

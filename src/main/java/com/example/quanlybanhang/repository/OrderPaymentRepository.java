@@ -4,6 +4,8 @@ import com.example.quanlybanhang.common.OrderPaymentStatus;
 import com.example.quanlybanhang.common.ShoppingCartDetailStatus;
 import com.example.quanlybanhang.models.OrderPayment;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
@@ -26,10 +28,14 @@ public interface OrderPaymentRepository extends JpaRepository<OrderPayment, Long
     Optional<OrderPayment> findByIdForUpdate(@Param("id") Long id);
 
     // Các danh sách đơn: mới nhất trước
-    List<OrderPayment> getAllOrderPaymentByIdUserAndOrderPaymentStatusOrderByIdDesc
-            (Long idUser, OrderPaymentStatus orderPaymentStatus);
+    Page<OrderPayment> getAllOrderPaymentByIdUserAndOrderPaymentStatusOrderByIdDesc
+            (Long idUser, OrderPaymentStatus orderPaymentStatus, Pageable pageable);
 
-    List<OrderPayment> getAllOrderPaymentByIdUserOrderByIdDesc(Long idUser);
+    Page<OrderPayment> getAllOrderPaymentByIdUserOrderByIdDesc(Long idUser, Pageable pageable);
+
+    Page<OrderPayment> getAllOrderPaymentByOrderByIdDesc(Pageable pageable);
+
+    Page<OrderPayment> getAllOrderPaymentByOrderPaymentStatusOrderByIdDesc(OrderPaymentStatus status, Pageable pageable);
 
     List<OrderPayment> getAllOrderPaymentByOrderPaymentStatusOrderByIdDesc(OrderPaymentStatus status);
 

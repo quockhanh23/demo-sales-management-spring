@@ -16,6 +16,7 @@ public class MessageConstants {
     public static final String NOT_FOUND_ORDER = "Không tìm thấy đơn hàng";
     public static final String ORDER_IS_NOT_OF_USE = "Đơn hàng này không phải của bạn";
     public static final String PRODUCT_PRICE_INVALID = "Giá sản phẩm phải là số nguyên không âm, tối đa 12 chữ số";
+    public static final String PRODUCT_PRICE_UNREADABLE = "Giá sản phẩm bị lỗi, vui lòng liên hệ cửa hàng";
     public static final String PRODUCT_QUANTITY_MUST_NOT_NEGATIVE = "Số lượng sản phẩm không được âm";
     public static final String PRODUCT_QUANTITY_NOT_EMPTY = "Số lượng sản phẩm không được để trống";
     public static final String PRODUCT_OUT_OF_STOCK = "Sản phẩm đã hết hàng";
@@ -23,5 +24,4 @@ public class MessageConstants {
     public static final String PRODUCT_NOT_AVAILABLE = "Sản phẩm đã ngừng bán";
     public static final String NOT_FOUND_CATEGORY = "Không tìm thấy danh mục";
     public static final String CART_IS_EMPTY = "Giỏ hàng đang trống";
-    public static final String INVALID_ORDER_STATUS = "Trạng thái đơn hàng không hợp lệ";
 }

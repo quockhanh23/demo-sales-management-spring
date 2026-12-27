@@ -12,7 +12,6 @@ import com.example.quanlybanhang.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.BeanUtils;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -72,11 +71,7 @@ public class ProductController {
                                                     @RequestParam(defaultValue = "0", required = false) int page,
                                                     @RequestParam(defaultValue = "10", required = false) int size)
             throws IOException {
-        // Vị trí bắt đầu (page * size) phải vừa kiểu int, nếu không câu truy vấn sẽ lỗi
-        if (page < 0 || size <= 0 || size > 100 || (long) page * size > Integer.MAX_VALUE) {
-            throw new InvalidException("Tham số phân trang không hợp lệ");
-        }
-        Pageable pageable = PageRequest.of(page, size);
+        Pageable pageable = CommonUtils.toPageable(page, size);
         Page<ProductDTO> productDTOPage = productService.getAllProductPage(productName, stock, pageable);
         return new ResponseEntity<>(productDTOPage, HttpStatus.OK);
     }

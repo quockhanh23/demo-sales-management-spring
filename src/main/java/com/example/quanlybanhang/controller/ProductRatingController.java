@@ -1,6 +1,7 @@
 package com.example.quanlybanhang.controller;
 
 
+import com.example.quanlybanhang.dto.StarCount;
 import com.example.quanlybanhang.models.ProductRating;
 import com.example.quanlybanhang.service.ProductRatingService;
 import lombok.RequiredArgsConstructor;
@@ -17,9 +18,9 @@ public class ProductRatingController {
 
     private final ProductRatingService productRatingService;
 
-    @GetMapping("/get-star")
-    public ResponseEntity<Object> getAllStarByProduct(@RequestParam Long idProduct) {
-        List<ProductRating> list = productRatingService.findAllByProductId(idProduct);
+    @GetMapping("/get-star-count")
+    public ResponseEntity<Object> countStarByProduct(@RequestParam Long idProduct) {
+        List<StarCount> list = productRatingService.countByStar(idProduct);
         return new ResponseEntity<>(list, HttpStatus.OK);
     }
 

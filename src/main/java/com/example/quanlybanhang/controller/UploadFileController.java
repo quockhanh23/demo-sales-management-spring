@@ -24,11 +24,10 @@ public class UploadFileController {
 
     @PostMapping("/uploadInProject")
     public ResponseEntity<Object> uploadInProject(@RequestParam("file") MultipartFile image) {
-        uploadFileService.directoryCreateInProject();
         try {
             byte[] content = image.getBytes();
             String fileName = uploadFileService.createImageFileName(content);
-            File uploadFile = new File(UploadFileConstant.SRC_IMAGE_PROJECT + fileName);
+            File uploadFile = uploadFileService.createImageFile(fileName);
             FileCopyUtils.copy(content, uploadFile);
             return new ResponseEntity<>(uploadFile, HttpStatus.OK);
         } catch (IOException ex) {
@@ -39,8 +38,8 @@ public class UploadFileController {
 
     @PostMapping("/uploadInDriveStorage")
     public ResponseEntity<Object> uploadInDriveStorage(@RequestParam("file") MultipartFile image) {
-        uploadFileService.directoryCreateInHardDrive();
         try {
+            uploadFileService.directoryCreateInHardDrive();
             byte[] content = image.getBytes();
             String fileName = uploadFileService.createImageFileName(content);
             FileCopyUtils.copy(content, new File(UploadFileConstant.SRC_IMAGE_HARD_DRIVE + fileName));

@@ -14,6 +14,8 @@ import com.example.quanlybanhang.service.ProductService;
 import com.example.quanlybanhang.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -34,8 +36,8 @@ public class CommentServiceImpl implements CommentService {
     }
 
     @Override
-    public List<CommentResponse> findAllCommentByProductId(Long idProduct) {
-        return commentRepository.findCommentByProductId(idProduct);
+    public Page<CommentResponse> findAllCommentByProductId(Long idProduct, Pageable pageable) {
+        return commentRepository.findCommentByProductId(idProduct, pageable);
     }
 
     @Override

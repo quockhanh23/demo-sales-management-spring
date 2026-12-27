@@ -1,11 +1,13 @@
 package com.example.quanlybanhang.controller;
 
 
+import com.example.quanlybanhang.common.CommonUtils;
 import com.example.quanlybanhang.dto.CommentDTO;
 import com.example.quanlybanhang.dto.CommentResponse;
 import com.example.quanlybanhang.models.Comment;
 import com.example.quanlybanhang.service.CommentService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -26,8 +28,11 @@ public class CommentController {
     }
 
     @GetMapping("/get-comment-by-product")
-    public ResponseEntity<Object> getAllCommentByProduct(@RequestParam Long idProduct) {
-        List<CommentResponse> list = commentService.findAllCommentByProductId(idProduct);
+    public ResponseEntity<Object> getAllCommentByProduct(@RequestParam Long idProduct,
+                                                         @RequestParam(defaultValue = "0", required = false) int page,
+                                                         @RequestParam(defaultValue = "10", required = false) int size) {
+        Page<CommentResponse> list = commentService
+                .findAllCommentByProductId(idProduct, CommonUtils.toPageable(page, size));
         return new ResponseEntity<>(list, HttpStatus.OK);
     }
 

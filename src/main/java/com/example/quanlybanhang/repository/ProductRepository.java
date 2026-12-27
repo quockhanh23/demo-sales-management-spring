@@ -29,31 +29,20 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     @Query(value = "select count(*) from product where id_category = :idCategory and is_delete = false", nativeQuery = true)
     long countActiveByIdCategory(@Param("idCategory") Long idCategory);
 
-    // Điều kiện lọc dùng chung cho câu lấy dữ liệu và câu đếm
-    String SEARCH_IN_STOCK = "from product where (product_name LIKE CONCAT('%', :productName, '%') OR :productName IS NULL) " +
-            "and is_delete = false and status = 'ACTIVE' and quantity > 0";
-    String SEARCH_OUT_STOCK = "from product where (product_name LIKE CONCAT('%', :productName, '%') OR :productName IS NULL) " +
-            "and is_delete = false and status = 'ACTIVE' and quantity <= 0";
-    String ALL_IN_STOCK = "from product where is_delete = false and status = 'ACTIVE' and quantity > 0";
-    String ALL_OUT_STOCK = "from product where is_delete = false and status = 'ACTIVE' and quantity <= 0";
+    // Điều kiện lọc dùng chung cho câu lấy dữ liệu và câu đếm; từ khoá rỗng thì lấy tất cả
+    String SEARCH = "from product where (:productName = '' or product_name like concat('%', :productName, '%')) " +
+            "and is_delete = false and status = 'ACTIVE' ";
+    String IN_STOCK = SEARCH + "and quantity > 0";
+    String OUT_STOCK = SEARCH + "and quantity <= 0";
+
     // Sắp xếp cố định (mới nhất trước) để phân trang không bị trùng / sót sản phẩm giữa các trang
     String ORDER_BY = " order by id_product desc";
 
-    @Query(value = "select * " + SEARCH_IN_STOCK + ORDER_BY,
-            countQuery = "select count(*) " + SEARCH_IN_STOCK, nativeQuery = true)
-    Page<Product> getAllSearchProductPage(@Param("productName") String productName, Pageable pageable);
+    @Query(value = "select * " + IN_STOCK + ORDER_BY, countQuery = "select count(*) " + IN_STOCK, nativeQuery = true)
+    Page<Product> searchInStock(@Param("productName") String productName, Pageable pageable);
 
-    @Query(value = "select * " + SEARCH_OUT_STOCK + ORDER_BY,
-            countQuery = "select count(*) " + SEARCH_OUT_STOCK, nativeQuery = true)
-    Page<Product> getAllSearchProductPageOutStock(@Param("productName") String productName, Pageable pageable);
-
-    @Query(value = "select * " + ALL_IN_STOCK + ORDER_BY,
-            countQuery = "select count(*) " + ALL_IN_STOCK, nativeQuery = true)
-    Page<Product> getAllProductPage(Pageable pageable);
-
-    @Query(value = "select * " + ALL_OUT_STOCK + ORDER_BY,
-            countQuery = "select count(*) " + ALL_OUT_STOCK, nativeQuery = true)
-    Page<Product> getAllProductPageOutStock(Pageable pageable);
+    @Query(value = "select * " + OUT_STOCK + ORDER_BY, countQuery = "select count(*) " + OUT_STOCK, nativeQuery = true)
+    Page<Product> searchOutStock(@Param("productName") String productName, Pageable pageable);
 
     // Sản phẩm đã ẩn (INACTIVE) cho admin xem lại và mở bán lại
     @Query(value = "select * from product where is_delete = false and status = 'INACTIVE'" + ORDER_BY, nativeQuery = true)

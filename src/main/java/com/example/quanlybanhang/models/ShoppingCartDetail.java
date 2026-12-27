@@ -25,5 +25,10 @@ public class ShoppingCartDetail {
     private Date createdAt;
     private Date updatedAt;
     private String price;
+    // Tên và ảnh chốt lúc đặt hàng (giống price); null với giỏ chưa đặt và đơn cũ
+    @Column(length = 200)
+    private String productName;
+    @Lob
+    private String image;
     private ShoppingCartDetailStatus status;
 }

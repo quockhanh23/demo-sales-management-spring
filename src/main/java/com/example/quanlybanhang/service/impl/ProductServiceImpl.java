@@ -4,7 +4,6 @@ import com.example.quanlybanhang.common.CommonUtils;
 import com.example.quanlybanhang.constant.CommonConstant;
 import com.example.quanlybanhang.constant.MessageConstants;
 import com.example.quanlybanhang.constant.SalesManagementConstants;
-import com.example.quanlybanhang.constant.UploadFileConstant;
 import com.example.quanlybanhang.dto.ProductDTO;
 import com.example.quanlybanhang.dto.UpdateProductRequest;
 import com.example.quanlybanhang.exception.InvalidException;
@@ -64,7 +63,7 @@ public class ProductServiceImpl implements ProductService {
             throw new InvalidException(MessageConstants.PRODUCT_QUANTITY_MUST_GREAT_THAN_ZERO);
         }
         if (StringUtils.isEmpty(product.getImage())) {
-            product.setImage(UploadFileConstant.SRC_IMAGE_PROJECT + SalesManagementConstants.DEFAULT_NO_IMAGE);
+            product.setImage(SalesManagementConstants.DEFAULT_NO_IMAGE);
         }
         // Tạo mới: không cho client ghi đè sản phẩm có sẵn qua idProduct, hay tạo sẵn sản phẩm đã xoá
         product.setIdProduct(null);
@@ -191,18 +190,11 @@ public class ProductServiceImpl implements ProductService {
         if (!CommonConstant.IN_STOCK.equals(stock) && !CommonConstant.OUT_STOCK.equals(stock)) {
             throw new InvalidException("Tham số stock chỉ nhận 1 (còn hàng) hoặc 0 (hết hàng)");
         }
-        Page<Product> page;
         // Bỏ dấu cách thừa ở đầu / cuối từ khoá (bàn phím điện thoại hay tự thêm)
         String keyword = escapeLike(StringUtils.trimToEmpty(productName));
-        if (keyword.isEmpty()) {
-            page = CommonConstant.IN_STOCK.equals(stock)
-                    ? productRepository.getAllProductPage(pageable)
-                    : productRepository.getAllProductPageOutStock(pageable);
-        } else {
-            page = CommonConstant.IN_STOCK.equals(stock)
-                    ? productRepository.getAllSearchProductPage(keyword, pageable)
-                    : productRepository.getAllSearchProductPageOutStock(keyword, pageable);
-        }
+        Page<Product> page = CommonConstant.IN_STOCK.equals(stock)
+                ? productRepository.searchInStock(keyword, pageable)
+                : productRepository.searchOutStock(keyword, pageable);
         List<Product> productList = page.getContent();
         List<ProductDTO> productDTOList = convertToProductDTO(productList);
         return new PageImpl<>(productDTOList, pageable, page.getTotalElements());

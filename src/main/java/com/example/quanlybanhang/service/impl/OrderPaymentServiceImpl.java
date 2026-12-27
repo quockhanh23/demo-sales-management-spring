@@ -18,10 +18,10 @@ import com.example.quanlybanhang.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.CollectionUtils;
 
 import java.math.BigDecimal;
 import java.util.*;
@@ -207,7 +207,8 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
     public OrderPayment getDetailOrderPayment(Long idOrderPayment) {
         Optional<OrderPayment> optionalOrderPayment = orderPaymentRepository.findById(idOrderPayment);
         if (optionalOrderPayment.isEmpty()) throw new InvalidException("Không tìm thấy Đơn hàng");
-        return refreshEstimatedOverdue(List.of(optionalOrderPayment.get())).get(0);
+        refreshEstimatedOverdue(List.of(optionalOrderPayment.get()));
+        return optionalOrderPayment.get();
     }
 
     /**
@@ -219,8 +220,8 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
                 && checkEstimatedOverdue(orderPayment.getEstimatedDelivery());
     }
 
-    private List<OrderPayment> refreshEstimatedOverdue(List<OrderPayment> orderPaymentList) {
-        if (CollectionUtils.isEmpty(orderPaymentList)) return new ArrayList<>();
+    /** Cập nhật cờ quá hạn trong DB và ngay trên các đơn được truyền vào */
+    private void refreshEstimatedOverdue(List<OrderPayment> orderPaymentList) {
         List<OrderPayment> overdue = orderPaymentList.stream().filter(this::isNewlyOverdue).toList();
         if (!overdue.isEmpty()) {
             orderPaymentRepository.markEstimatedOverdue(
@@ -228,27 +229,26 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
             // Gán sau khi cập nhật DB: lúc này entity đã tách khỏi session, chỉ dùng để trả về
             overdue.forEach(item -> item.setEstimatedOverdue(true));
         }
-        return orderPaymentList;
     }
 
     @Override
-    public List<OrderPayment> getAllOrderPaymentByIdUserAndOrderPaymentStatus
-            (Long idUser, OrderPaymentStatus orderPaymentStatus) {
-        List<OrderPayment> orderPaymentList;
-        if (Objects.isNull(orderPaymentStatus)) {
-            orderPaymentList = orderPaymentRepository.getAllOrderPaymentByIdUserOrderByIdDesc(idUser);
-        } else {
-            orderPaymentList = orderPaymentRepository.
-                    getAllOrderPaymentByIdUserAndOrderPaymentStatusOrderByIdDesc(idUser, orderPaymentStatus);
-        }
-        return refreshEstimatedOverdue(orderPaymentList);
+    public Page<OrderPayment> getAllOrderPaymentByIdUserAndOrderPaymentStatus
+            (Long idUser, OrderPaymentStatus orderPaymentStatus, Pageable pageable) {
+        Page<OrderPayment> orderPaymentPage = Objects.isNull(orderPaymentStatus)
+                ? orderPaymentRepository.getAllOrderPaymentByIdUserOrderByIdDesc(idUser, pageable)
+                : orderPaymentRepository.getAllOrderPaymentByIdUserAndOrderPaymentStatusOrderByIdDesc
+                (idUser, orderPaymentStatus, pageable);
+        refreshEstimatedOverdue(orderPaymentPage.getContent());
+        return orderPaymentPage;
     }
 
     @Override
-    public List<OrderPayment> getAllOrderPaymentByOrderPaymentStatus(OrderPaymentStatus orderPaymentStatus) {
-        List<OrderPayment> orderPaymentList = Objects.isNull(orderPaymentStatus)
-                ? orderPaymentRepository.findAll(Sort.by(Sort.Direction.DESC, "id"))
-                : orderPaymentRepository.getAllOrderPaymentByOrderPaymentStatusOrderByIdDesc(orderPaymentStatus);
-        return refreshEstimatedOverdue(orderPaymentList);
+    public Page<OrderPayment> getAllOrderPaymentByOrderPaymentStatus(OrderPaymentStatus orderPaymentStatus,
+                                                                     Pageable pageable) {
+        Page<OrderPayment> orderPaymentPage = Objects.isNull(orderPaymentStatus)
+                ? orderPaymentRepository.getAllOrderPaymentByOrderByIdDesc(pageable)
+                : orderPaymentRepository.getAllOrderPaymentByOrderPaymentStatusOrderByIdDesc(orderPaymentStatus, pageable);
+        refreshEstimatedOverdue(orderPaymentPage.getContent());
+        return orderPaymentPage;
     }
 }

@@ -61,14 +61,6 @@ public class ShoppingCartController {
         return new ResponseEntity<>(shoppingCartDTO, HttpStatus.OK);
     }
 
-    @GetMapping("/change-status")
-    public ResponseEntity<Object> changeStatus(@RequestParam Long idOrderProduct,
-                                               @RequestParam Long idUser,
-                                               @RequestParam String status) {
-        shoppingCartService.changeStatus(idOrderProduct, idUser, status);
-        return new ResponseEntity<>(HttpStatus.OK);
-    }
-
     @GetMapping("/count-order")
     public ResponseEntity<Object> countOrder(@RequestParam Long idUser) {
         long count = shoppingCartService.countAllByUser(idUser);

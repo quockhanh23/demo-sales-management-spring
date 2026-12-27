@@ -2,6 +2,7 @@ package com.example.quanlybanhang.service.impl;
 
 import com.example.quanlybanhang.common.OrderPaymentStatus;
 import com.example.quanlybanhang.common.ShoppingCartDetailStatus;
+import com.example.quanlybanhang.dto.StarCount;
 import com.example.quanlybanhang.exception.InvalidException;
 import com.example.quanlybanhang.repository.OrderPaymentRepository;
 import com.example.quanlybanhang.models.ProductRating;
@@ -36,10 +37,8 @@ public class ProductRatingServiceImpl implements ProductRatingService {
     }
 
     @Override
-    public List<ProductRating> findAllByProductId(Long idProduct) {
-        List<ProductRating> productRatingList = productRatingRepository.findAllByProductId(idProduct);
-        if (CollectionUtils.isEmpty(productRatingList)) productRatingList = new ArrayList<>();
-        return productRatingList;
+    public List<StarCount> countByStar(Long idProduct) {
+        return productRatingRepository.countByStar(idProduct);
     }
 
     @Override

@@ -27,8 +27,6 @@ public interface ShoppingCartService {
 
     ShoppingCartDTO getAllProductInOrder(Long idShoppingCart) throws IOException;
 
-    void changeStatus(Long idOrderProduct, Long idUser, String status);
-
     /**
      * Thanh toán giỏ hàng để tạo đơn: nếu giỏ còn PENDING thì trừ kho, chốt giá, chuyển sang BOUGHT.
      * Trả về tổng tiền tính theo giá đã chốt.

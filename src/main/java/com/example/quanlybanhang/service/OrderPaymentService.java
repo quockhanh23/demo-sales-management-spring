@@ -3,7 +3,8 @@ package com.example.quanlybanhang.service;
 import com.example.quanlybanhang.common.OrderPaymentStatus;
 import com.example.quanlybanhang.models.OrderPayment;
 
-import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 public interface OrderPaymentService {
 
@@ -13,9 +14,10 @@ public interface OrderPaymentService {
 
     OrderPayment getDetailOrderPayment(Long idOrderPayment);
 
-    List<OrderPayment> getAllOrderPaymentByIdUserAndOrderPaymentStatus
-            (Long idUser, OrderPaymentStatus orderPaymentStatus);
+    /** orderPaymentStatus = null: mọi trạng thái */
+    Page<OrderPayment> getAllOrderPaymentByIdUserAndOrderPaymentStatus
+            (Long idUser, OrderPaymentStatus orderPaymentStatus, Pageable pageable);
 
-    List<OrderPayment> getAllOrderPaymentByOrderPaymentStatus(OrderPaymentStatus orderPaymentStatus);
+    Page<OrderPayment> getAllOrderPaymentByOrderPaymentStatus(OrderPaymentStatus orderPaymentStatus, Pageable pageable);
 
 }

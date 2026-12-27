@@ -1,5 +1,6 @@
 package com.example.quanlybanhang.service;
 
+import com.example.quanlybanhang.dto.StarCount;
 import com.example.quanlybanhang.models.ProductRating;
 
 import java.util.List;
@@ -8,7 +9,10 @@ public interface ProductRatingService {
 
     List<ProductRating> findAllByProductIdAndType(Long idProduct, String type);
 
-    List<ProductRating> findAllByProductId(Long idProduct);
+    /**
+     * Số lượt đánh giá theo từng mức sao; mức chưa ai đánh giá thì không có trong danh sách.
+     */
+    List<StarCount> countByStar(Long idProduct);
 
     /**
      * Tạo mới hoặc cập nhật đánh giá của user cho sản phẩm, đã lưu vào DB.
