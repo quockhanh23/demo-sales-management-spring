@@ -5,6 +5,7 @@ import com.example.quanlybanhang.common.OrderPaymentStatus;
 import com.example.quanlybanhang.constant.MessageConstants;
 import com.example.quanlybanhang.constant.SalesManagementConstants;
 import com.example.quanlybanhang.exception.InvalidException;
+import com.example.quanlybanhang.exception.OrderAlreadyExistsException;
 import com.example.quanlybanhang.models.User;
 import com.example.quanlybanhang.models.Address;
 import com.example.quanlybanhang.models.OrderPayment;
@@ -89,7 +90,7 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
 
         // Mỗi giỏ chỉ được tạo 1 đơn (kể cả đơn đã huỷ: giỏ đã được hoàn kho, tạo đơn mới sẽ làm lệch tồn kho)
         if (orderPaymentRepository.existsByIdShoppingCart(orderPayment.getIdShoppingCart())) {
-            throw new InvalidException("Giỏ hàng này đã được tạo đơn");
+            throw new OrderAlreadyExistsException();
         }
 
         // Địa chỉ giao hàng phải thuộc user và còn hiệu lực
@@ -129,7 +130,7 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
         } catch (DataIntegrityViolationException e) {
             // 2 request tạo đơn cho cùng 1 giỏ đồng thời: ràng buộc unique id_shopping_cart chặn request sau
             // (exception làm rollback cả transaction, kể cả phần trừ kho)
-            throw new InvalidException("Giỏ hàng này đã được tạo đơn");
+            throw new OrderAlreadyExistsException();
         }
         OrderPaymentHistory orderPaymentHistory =
                 initOrderPaymentHistory(orderPayment1.getOrderPaymentStatus(), orderPayment1.getId());

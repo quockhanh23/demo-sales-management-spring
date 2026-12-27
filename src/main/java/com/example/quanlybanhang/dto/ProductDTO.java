@@ -10,6 +10,8 @@ import lombok.Setter;
 public class ProductDTO {
     private Long id;
     private String productName;
+    /** Chỉ có ở API chi tiết sản phẩm */
+    private Long idCategory;
     private String description;
     private String price;
     private int quantity;

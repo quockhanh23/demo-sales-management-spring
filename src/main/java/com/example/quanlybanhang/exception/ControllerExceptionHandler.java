@@ -60,6 +60,15 @@ public class ControllerExceptionHandler {
         return new ResponseEntity<>(message, HttpStatus.CONFLICT);
     }
 
+    @ExceptionHandler(OrderAlreadyExistsException.class)
+    public ResponseEntity<ErrorMessage> orderAlreadyExistsException(OrderAlreadyExistsException exception, WebRequest request) {
+        ErrorMessage message = new ErrorMessage();
+        message.setStatusCode(HttpStatus.CONFLICT.value());
+        message.setMessage(exception.getMessage());
+        message.setDescription(request.getDescription(false));
+        return new ResponseEntity<>(message, HttpStatus.CONFLICT);
+    }
+
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<ErrorMessage> maxUploadSizeException(MaxUploadSizeExceededException exception, WebRequest request) {
         ErrorMessage message = new ErrorMessage();
