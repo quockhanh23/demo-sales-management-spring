@@ -172,7 +172,8 @@ public class UserServiceImpl implements UserService {
         if (StringUtils.isBlank(user.getFullName())) {
             throw new InvalidException("Bạn chưa nhập họ tên đầy đủ");
         }
-        if (StringUtils.isNotEmpty(user.getFullName()) && user.getFullName().length() > 100) {
+        user.setFullName(user.getFullName().trim());
+        if (user.getFullName().length() > 100) {
             throw new InvalidException("Họ tên vượt quá 100 kí tự");
         }
         // Ngày sinh không bắt buộc

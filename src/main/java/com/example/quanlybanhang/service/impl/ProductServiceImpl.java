@@ -72,6 +72,7 @@ public class ProductServiceImpl implements ProductService {
         product.setIdProduct(null);
         product.setDelete(false);
         product.setUpdatedAt(null);
+        product.setProductName(product.getProductName().trim());
         product.setPrice(product.getPrice().trim());
         product.setOutOfStock(false);
         product.setStatus(SalesManagementConstants.STATUS_ACTIVE);
@@ -82,7 +83,7 @@ public class ProductServiceImpl implements ProductService {
         if (StringUtils.isBlank(productName)) {
             throw new InvalidException(MessageConstants.PRODUCT_NAME_NOT_EMPTY);
         }
-        if (productName.length() > 200) {
+        if (productName.trim().length() > 200) {
             throw new InvalidException("Tên sản phẩm không quá 200 kí tự");
         }
         validatePrice(price);
@@ -163,7 +164,7 @@ public class ProductServiceImpl implements ProductService {
         if (StringUtils.isNotBlank(productRequest.getImage())) {
             product.setImage(productRequest.getImage());
         }
-        product.setProductName(productRequest.getProductName());
+        product.setProductName(productRequest.getProductName().trim());
         product.setDescription(productRequest.getDescription());
         applyPriceAndQuantity(product, productRequest);
         productRepository.save(product);
