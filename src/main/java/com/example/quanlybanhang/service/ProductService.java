@@ -1,5 +1,6 @@
 package com.example.quanlybanhang.service;
 
+import com.example.quanlybanhang.dto.ProductSearchRequest;
 import com.example.quanlybanhang.common.ProductFilter;
 import com.example.quanlybanhang.dto.ProductDTO;
 import com.example.quanlybanhang.dto.UpdateProductRequest;
@@ -50,7 +51,7 @@ public interface ProductService {
 
     Page<ProductDTO> searchForAdmin(String productName, ProductFilter filter, Pageable pageable) throws IOException;
 
-    Page<ProductDTO> getAllProductPage(String productName, String stock, Pageable pageable) throws IOException;
+    Page<ProductDTO> getAllProductPage(ProductSearchRequest request, Pageable pageable) throws IOException;
 
     List<ProductDTO> getAllInactiveProduct() throws IOException;
 }

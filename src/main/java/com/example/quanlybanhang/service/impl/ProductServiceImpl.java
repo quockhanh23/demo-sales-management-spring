@@ -1,5 +1,7 @@
 package com.example.quanlybanhang.service.impl;
 
+import com.example.quanlybanhang.common.ProductSort;
+import com.example.quanlybanhang.dto.ProductSearchRequest;
 import com.example.quanlybanhang.common.ProductFilter;
 import com.example.quanlybanhang.common.CommonUtils;
 import com.example.quanlybanhang.constant.CommonConstant;
@@ -225,15 +227,20 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
-    public Page<ProductDTO> getAllProductPage(String productName, String stock, Pageable pageable) throws IOException {
+    public Page<ProductDTO> getAllProductPage(ProductSearchRequest request, Pageable pageable) throws IOException {
+        String stock = request.getStock();
         if (!CommonConstant.IN_STOCK.equals(stock) && !CommonConstant.OUT_STOCK.equals(stock)) {
             throw new InvalidException("Tham số stock chỉ nhận 1 (còn hàng) hoặc 0 (hết hàng)");
         }
+        if (request.getMinPrice() != null && request.getMaxPrice() != null
+                && request.getMinPrice() > request.getMaxPrice()) {
+            throw new InvalidException("Giá từ không được lớn hơn giá đến");
+        }
         // Bỏ dấu cách thừa ở đầu / cuối từ khoá (bàn phím điện thoại hay tự thêm)
-        String keyword = escapeLike(StringUtils.trimToEmpty(productName));
-        Page<Product> page = CommonConstant.IN_STOCK.equals(stock)
-                ? productRepository.searchInStock(keyword, pageable)
-                : productRepository.searchOutStock(keyword, pageable);
+        String keyword = escapeLike(StringUtils.trimToEmpty(request.getProductName()));
+        ProductSort sort = Objects.requireNonNullElse(request.getSort(), ProductSort.NEWEST);
+        Page<Product> page = productRepository.search(keyword, CommonConstant.IN_STOCK.equals(stock),
+                request.getIdCategory(), request.getMinPrice(), request.getMaxPrice(), sort.name(), pageable);
         List<Product> productList = page.getContent();
         List<ProductDTO> productDTOList = convertToProductDTO(productList);
         return new PageImpl<>(productDTOList, pageable, page.getTotalElements());

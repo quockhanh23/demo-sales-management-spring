@@ -29,20 +29,24 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     @Query(value = "select count(*) from product where id_category = :idCategory and is_delete = false", nativeQuery = true)
     long countActiveByIdCategory(@Param("idCategory") Long idCategory);
 
-    // Điều kiện lọc dùng chung cho câu lấy dữ liệu và câu đếm; từ khoá rỗng thì lấy tất cả
+    // Giá lưu dạng chuỗi, dữ liệu cũ có thể có dấu phẩy ("12,000")
+    String PRICE = "cast(replace(price, ',', '') as decimal(20, 0))";
+    // Điều kiện lọc dùng chung cho câu lấy dữ liệu và câu đếm; tham số null hoặc rỗng thì bỏ qua điều kiện đó
     String SEARCH = "from product where (:productName = '' or product_name like concat('%', :productName, '%')) " +
-            "and is_delete = false and status = 'ACTIVE' ";
-    String IN_STOCK = SEARCH + "and quantity > 0";
-    String OUT_STOCK = SEARCH + "and quantity <= 0";
+            "and is_delete = false and status = 'ACTIVE' and (quantity > 0) = :inStock " +
+            "and (:idCategory is null or id_category = :idCategory) " +
+            "and (:minPrice is null or " + PRICE + " >= :minPrice) " +
+            "and (:maxPrice is null or " + PRICE + " <= :maxPrice)";
 
-    // Sắp xếp cố định (mới nhất trước) để phân trang không bị trùng / sót sản phẩm giữa các trang
+    // Luôn xếp thêm theo id (mới nhất trước) để phân trang không bị trùng / sót sản phẩm giữa các trang
     String ORDER_BY = " order by id_product desc";
+    String ORDER_BY_SORT = " order by case when :sort = 'PRICE_ASC' then " + PRICE + " end, " +
+            "case when :sort = 'PRICE_DESC' then " + PRICE + " end desc, id_product desc";
 
-    @Query(value = "select * " + IN_STOCK + ORDER_BY, countQuery = "select count(*) " + IN_STOCK, nativeQuery = true)
-    Page<Product> searchInStock(@Param("productName") String productName, Pageable pageable);
-
-    @Query(value = "select * " + OUT_STOCK + ORDER_BY, countQuery = "select count(*) " + OUT_STOCK, nativeQuery = true)
-    Page<Product> searchOutStock(@Param("productName") String productName, Pageable pageable);
+    @Query(value = "select * " + SEARCH + ORDER_BY_SORT, countQuery = "select count(*) " + SEARCH, nativeQuery = true)
+    Page<Product> search(@Param("productName") String productName, @Param("inStock") boolean inStock,
+                         @Param("idCategory") Long idCategory, @Param("minPrice") Long minPrice,
+                         @Param("maxPrice") Long maxPrice, @Param("sort") String sort, Pageable pageable);
 
     /**
      * Sản phẩm chưa xoá cho trang quản lý; status null: cả đang bán và đã ẩn.

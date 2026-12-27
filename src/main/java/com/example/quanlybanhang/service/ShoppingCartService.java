@@ -1,5 +1,6 @@
 package com.example.quanlybanhang.service;
 
+import com.example.quanlybanhang.dto.ReorderResult;
 import com.example.quanlybanhang.dto.ProductDTO;
 import com.example.quanlybanhang.dto.ShoppingCartDTO;
 import com.example.quanlybanhang.models.ShoppingCart;
@@ -16,6 +17,11 @@ public interface ShoppingCartService {
     long countAllByUser(Long idUser);
 
     void addToCart(Long idUser, ProductDTO productDTO);
+
+    /**
+     * Mua lại: thêm các sản phẩm của đơn cũ vào giỏ hiện tại, theo giá và tồn kho hiện tại.
+     */
+    ReorderResult reorder(Long idUser, Long idShoppingCart);
 
     void removeToCart(Long idUser, Long idProduct);
 

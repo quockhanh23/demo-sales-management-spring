@@ -30,6 +30,11 @@ public class Address {
     private String district;
     @Column(length = 150)
     private String ward;
+    // Người nhận hàng; null với địa chỉ tạo trước khi có 2 cột này (khi đó dùng thông tin người đặt)
+    @Column(length = 100)
+    private String receiverName;
+    @Column(length = 20)
+    private String receiverPhone;
     @NotNull
     private Long idUser;
     private Boolean inUse;

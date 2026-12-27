@@ -1,5 +1,6 @@
 package com.example.quanlybanhang.controller;
 
+import com.example.quanlybanhang.dto.ProductSearchRequest;
 import com.example.quanlybanhang.common.ProductFilter;
 import com.example.quanlybanhang.common.CommonUtils;
 import com.example.quanlybanhang.constant.MessageConstants;
@@ -76,13 +77,12 @@ public class ProductController {
     }
 
     @GetMapping("/getAllProduct")
-    public ResponseEntity<Object> getAllProductPage(@RequestParam(required = false) String productName,
-                                                    @RequestParam(defaultValue = "1", required = false) String stock,
+    public ResponseEntity<Object> getAllProductPage(@ModelAttribute ProductSearchRequest request,
                                                     @RequestParam(defaultValue = "0", required = false) int page,
                                                     @RequestParam(defaultValue = "10", required = false) int size)
             throws IOException {
         Pageable pageable = CommonUtils.toPageable(page, size);
-        Page<ProductDTO> productDTOPage = productService.getAllProductPage(productName, stock, pageable);
+        Page<ProductDTO> productDTOPage = productService.getAllProductPage(request, pageable);
         return new ResponseEntity<>(productDTOPage, HttpStatus.OK);
     }
 

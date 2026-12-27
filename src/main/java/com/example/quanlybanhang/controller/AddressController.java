@@ -60,6 +60,14 @@ public class AddressController {
         return new ResponseEntity<>(HttpStatus.OK);
     }
 
+    @PutMapping("/update-address")
+    public ResponseEntity<Object> updateAddress(@RequestParam Long idUser, @RequestParam Long idAddress,
+                                                @RequestBody Address address) {
+        userService.checkExistUser(idUser);
+        addressService.updateAddress(idUser, idAddress, address);
+        return new ResponseEntity<>(HttpStatus.OK);
+    }
+
     @PutMapping("/select-address")
     public ResponseEntity<Object> selectAddress(@RequestParam Long idUser, @RequestParam Long idAddress) {
         userService.checkExistUser(idUser);

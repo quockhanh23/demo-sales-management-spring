@@ -108,6 +108,8 @@ public interface OrderPaymentRepository extends JpaRepository<OrderPayment, Long
 
     boolean existsByIdShoppingCart(Long idShoppingCart);
 
+    boolean existsByIdAddress(Long idAddress);
+
     /**
      * Đếm số đơn của user ở trạng thái orderStatus có chứa sản phẩm idProduct.
      */

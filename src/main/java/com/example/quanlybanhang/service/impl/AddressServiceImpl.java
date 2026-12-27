@@ -1,5 +1,6 @@
 package com.example.quanlybanhang.service.impl;
 
+import com.example.quanlybanhang.repository.OrderPaymentRepository;
 import com.example.quanlybanhang.common.AddressStatus;
 import com.example.quanlybanhang.constant.MessageConstants;
 import com.example.quanlybanhang.exception.InvalidException;
@@ -25,12 +26,66 @@ public class AddressServiceImpl implements AddressService {
 
     private final AddressRepository addressRepository;
     private final UserRepository userRepository;
+    private final OrderPaymentRepository orderPaymentRepository;
 
     @Override
     @Transactional
     public void createAddress(Address address) {
         if (Objects.isNull(address.getIdUser())) {
             throw new InvalidException("Không tìm thấy idUser");
+        }
+        validateAddress(address);
+        lockUser(address.getIdUser());
+        // Địa chỉ đầu tiên của user được chọn làm mặc định
+        saveNewAddress(address, CollectionUtils.isEmpty(getAllByIdUser(address.getIdUser())));
+    }
+
+    private void saveNewAddress(Address address, boolean inUse) {
+        address.setId(null);
+        address.setInUse(inUse);
+        address.setCreatedAt(new Date());
+        address.setUpdatedAt(null);
+        address.setStatus(AddressStatus.ACTIVE);
+        addressRepository.save(address);
+    }
+
+    @Override
+    @Transactional
+    public void updateAddress(Long idUser, Long idAddress, Address newAddress) {
+        validateAddress(newAddress);
+        // Đặt hàng cũng khoá user nên không có đơn nào chen vào giữa lúc kiểm tra và lúc sửa
+        lockUser(idUser);
+        Address address = getAddressOfUser(idUser, idAddress);
+        if (orderPaymentRepository.existsByIdAddress(idAddress)) {
+            boolean inUse = Boolean.TRUE.equals(address.getInUse());
+            address.setStatus(AddressStatus.INACTIVE);
+            address.setInUse(false);
+            address.setUpdatedAt(new Date());
+            addressRepository.save(address);
+            newAddress.setIdUser(idUser);
+            saveNewAddress(newAddress, inUse);
+            return;
+        }
+        address.setProvince(newAddress.getProvince());
+        address.setDistrict(newAddress.getDistrict());
+        address.setWard(newAddress.getWard());
+        address.setAddress(newAddress.getAddress());
+        address.setReceiverName(newAddress.getReceiverName());
+        address.setReceiverPhone(newAddress.getReceiverPhone());
+        address.setUpdatedAt(new Date());
+        addressRepository.save(address);
+    }
+
+    private void validateAddress(Address address) {
+        address.setReceiverName(StringUtils.trimToNull(address.getReceiverName()));
+        if (address.getReceiverName() == null) {
+            throw new InvalidException("Bạn chưa nhập tên người nhận");
+        }
+        if (address.getReceiverName().length() > 100) {
+            throw new InvalidException("Tên người nhận không quá 100 kí tự");
+        }
+        if (address.getReceiverPhone() == null || !address.getReceiverPhone().matches("\\d{10}")) {
+            throw new InvalidException("Số điện thoại người nhận phải gồm đúng 10 chữ số");
         }
         if (StringUtils.isEmpty(address.getProvince())) {
             throw new InvalidException("Bạn chưa nhập địa chỉ Tỉnh/Thành Phố");
@@ -50,14 +105,6 @@ public class AddressServiceImpl implements AddressService {
         if (address.getAddress().length() > 300) {
             throw new InvalidException("Địa chỉ cụ thể không quá 300 kí tự");
         }
-        lockUser(address.getIdUser());
-        address.setId(null);
-        List<Address> addressList = getAllByIdUser(address.getIdUser());
-        // Địa chỉ đầu tiên của user được chọn làm mặc định
-        address.setInUse(CollectionUtils.isEmpty(addressList));
-        address.setCreatedAt(new Date());
-        address.setStatus(AddressStatus.ACTIVE);
-        addressRepository.save(address);
     }
 
     @Override

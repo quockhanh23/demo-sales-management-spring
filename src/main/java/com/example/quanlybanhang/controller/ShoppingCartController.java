@@ -26,6 +26,11 @@ public class ShoppingCartController {
         return new ResponseEntity<>(HttpStatus.OK);
     }
 
+    @PostMapping("/reorder")
+    public ResponseEntity<Object> reorder(@RequestParam Long idUser, @RequestParam Long idShoppingCart) {
+        return new ResponseEntity<>(shoppingCartService.reorder(idUser, idShoppingCart), HttpStatus.OK);
+    }
+
     @DeleteMapping("/remove-from-cart")
     public ResponseEntity<Object> removeFromCart(@RequestParam Long idUser,
                                                  @RequestParam Long idProduct) {

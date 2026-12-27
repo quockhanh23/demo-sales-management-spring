@@ -1,5 +1,6 @@
 package com.example.quanlybanhang.service.impl;
 
+import com.example.quanlybanhang.dto.ReorderResult;
 import com.example.quanlybanhang.common.CommonUtils;
 import com.example.quanlybanhang.common.ShoppingCartDetailStatus;
 import com.example.quanlybanhang.constant.MessageConstants;
@@ -65,16 +66,50 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
         if (Objects.isNull(productDTO) || Objects.isNull(productDTO.getId())) {
             throw new InvalidException(MessageConstants.NOT_FOUND_PRODUCT);
         }
+        addOneProductToCart(getOrCreateCart(idUser), productDTO.getId());
+    }
+
+    private ShoppingCart getOrCreateCart(Long idUser) {
         ShoppingCart shoppingCart = checkOrderProduct(idUser);
-        if (Objects.isNull(shoppingCart)) {
-            shoppingCart = new ShoppingCart();
-            shoppingCart.setCreatedAt(new Date());
-            shoppingCart.setIdUser(idUser);
-            shoppingCart.setStatus(SalesManagementConstants.STATUS_ORDER_PENDING);
-            shoppingCart.setProductDetails(new ArrayList<>());
-            shoppingCart = shoppingCartRepository.save(shoppingCart);
+        if (Objects.nonNull(shoppingCart)) return shoppingCart;
+        shoppingCart = new ShoppingCart();
+        shoppingCart.setCreatedAt(new Date());
+        shoppingCart.setIdUser(idUser);
+        shoppingCart.setStatus(SalesManagementConstants.STATUS_ORDER_PENDING);
+        shoppingCart.setProductDetails(new ArrayList<>());
+        return shoppingCartRepository.save(shoppingCart);
+    }
+
+    @Override
+    @Transactional
+    public ReorderResult reorder(Long idUser, Long idShoppingCart) {
+        userService.lockActiveUser(idUser);
+        ShoppingCart oldCart = checkExistOrderProduct(idShoppingCart);
+        if (!Objects.equals(oldCart.getIdUser(), idUser)) {
+            throw new InvalidException(MessageConstants.ORDER_IS_NOT_OF_USE);
         }
-        addOneProductToCart(shoppingCart, productDTO.getId());
+        if (!SalesManagementConstants.STATUS_ORDER_BOUGHT.equals(oldCart.getStatus())) {
+            throw new InvalidException(MessageConstants.NOT_FOUND_ORDER);
+        }
+        Map<Long, Integer> orderedQuantities = getQuantityInCartByProduct(oldCart);
+        ShoppingCart shoppingCart = getOrCreateCart(idUser);
+        Map<Long, Integer> quantitiesInCart = getQuantityInCartByProduct(shoppingCart);
+        int added = 0;
+        List<String> reduced = new ArrayList<>();
+        List<String> unavailable = new ArrayList<>();
+        for (Product product : productService.findAllByIdProductIn(new ArrayList<>(orderedQuantities.keySet()))) {
+            int ordered = orderedQuantities.get(product.getIdProduct());
+            int remaining = isSellable(product)
+                    ? product.getQuantity() - quantitiesInCart.getOrDefault(product.getIdProduct(), 0) : 0;
+            if (remaining <= 0) {
+                unavailable.add(product.getProductName());
+                continue;
+            }
+            if (remaining < ordered) reduced.add(product.getProductName());
+            putProductInCart(shoppingCart, product, Math.min(ordered, remaining));
+            added++;
+        }
+        return new ReorderResult(added, reduced, unavailable);
     }
 
     /**
@@ -82,19 +117,25 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
      */
     private void addOneProductToCart(ShoppingCart shoppingCart, Long idProduct) {
         Product product = getSellableProduct(idProduct);
+        int quantityInCart = getDetailsInCart(shoppingCart, idProduct).stream().mapToInt(ShoppingCartDetail::getQuantity).sum();
+        if (quantityInCart + 1 > product.getQuantity()) {
+            throw new InvalidException(MessageConstants.QUANTITY_EXCEEDS_STOCK);
+        }
+        putProductInCart(shoppingCart, product, 1);
+    }
+
+    /** Ghi thêm số lượng vào giỏ; sản phẩm còn bán và đủ hàng phải được kiểm tra trước khi gọi */
+    private void putProductInCart(ShoppingCart shoppingCart, Product product, int quantity) {
         if (shoppingCart.getProductDetails() == null) {
             shoppingCart.setProductDetails(new ArrayList<>());
         }
         List<ShoppingCartDetail> productDetails = shoppingCart.getProductDetails();
-        List<ShoppingCartDetail> detailsOfProduct = getDetailsInCart(shoppingCart, idProduct);
-        int quantityInCart = detailsOfProduct.stream().mapToInt(ShoppingCartDetail::getQuantity).sum();
-        if (quantityInCart + 1 > product.getQuantity()) {
-            throw new InvalidException(MessageConstants.QUANTITY_EXCEEDS_STOCK);
-        }
+        List<ShoppingCartDetail> detailsOfProduct = getDetailsInCart(shoppingCart, product.getIdProduct());
         Date now = new Date();
         if (detailsOfProduct.isEmpty()) {
             // Sản phẩm chưa có trong giỏ: thêm 1 dòng mới
             ShoppingCartDetail shoppingCartDetail = initOrderProductDetail(product);
+            shoppingCartDetail.setQuantity(quantity);
             shoppingCartDetail.setStatus(ShoppingCartDetailStatus.IN_CART);
             shoppingCartDetail.setIdShoppingCart(shoppingCart.getId());
             shoppingCartDetail.setPrice(product.getPrice());
@@ -102,7 +143,7 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
         } else {
             // Đã có: chỉ tăng số lượng của dòng đó
             ShoppingCartDetail shoppingCartDetail = detailsOfProduct.get(0);
-            shoppingCartDetail.setQuantity(shoppingCartDetail.getQuantity() + 1);
+            shoppingCartDetail.setQuantity(shoppingCartDetail.getQuantity() + quantity);
             shoppingCartDetail.setUpdatedAt(now);
         }
         shoppingCart.setUpdatedAt(now);
@@ -414,7 +455,6 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
         ShoppingCartDetail shoppingCartDetail = new ShoppingCartDetail();
         shoppingCartDetail.setIdProduct(product.getIdProduct());
         shoppingCartDetail.setCreatedAt(new Date());
-        shoppingCartDetail.setQuantity(1);
         return shoppingCartDetail;
     }
 }
