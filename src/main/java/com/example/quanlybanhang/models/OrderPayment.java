@@ -37,5 +37,11 @@ public class OrderPayment {
     private Date createdAt;
     private Date updatedAt;
     private OrderPaymentStatus orderPaymentStatus;
+    // Yêu cầu trả hàng lưu bằng cột riêng, không thêm trạng thái mới: DB có sẵn ràng buộc CHECK
+    // chỉ nhận các trạng thái cũ và ddl-auto=update không sửa ràng buộc đó
+    /** Khác null: người mua đã gửi yêu cầu trả hàng, đang chờ admin duyệt */
+    private Date returnRequestedAt;
+    /** Lần gần nhất admin từ chối yêu cầu trả hàng */
+    private Date returnRejectedAt;
 
 }

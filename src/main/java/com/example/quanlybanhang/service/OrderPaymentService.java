@@ -12,6 +12,19 @@ public interface OrderPaymentService {
 
     OrderPayment updateStatusOrderPayment(Long idOrderPayment, OrderPaymentStatus status, Long idUser);
 
+    /**
+     * Người mua gửi yêu cầu trả đơn đã giao; tồn kho chỉ được hoàn khi admin chuyển đơn sang ORDER_RETURN.
+     */
+    OrderPayment requestReturn(Long idOrderPayment, Long idUser);
+
+    /**
+     * Admin từ chối yêu cầu trả hàng, đơn vẫn là đã giao.
+     */
+    OrderPayment rejectReturn(Long idOrderPayment, Long idAdmin);
+
+    /** Các đơn đang chờ duyệt trả hàng */
+    Page<OrderPayment> getAllReturnRequested(Pageable pageable);
+
     OrderPayment getDetailOrderPayment(Long idOrderPayment);
 
     /** orderPaymentStatus = null: mọi trạng thái */

@@ -38,6 +38,25 @@ public class OrderPaymentController {
         return new ResponseEntity<>(orderPaymentResponse, HttpStatus.OK);
     }
 
+    @PutMapping("/request-return")
+    public ResponseEntity<Object> requestReturn(@RequestParam Long idOrderPayment, @RequestParam Long idUser) {
+        return new ResponseEntity<>(orderPaymentService.requestReturn(idOrderPayment, idUser), HttpStatus.OK);
+    }
+
+    @PutMapping("/reject-return")
+    public ResponseEntity<Object> rejectReturn(@RequestParam Long idOrderPayment, @RequestParam Long idUser) {
+        return new ResponseEntity<>(orderPaymentService.rejectReturn(idOrderPayment, idUser), HttpStatus.OK);
+    }
+
+    @GetMapping("/get-return-requested")
+    public ResponseEntity<Object> getAllReturnRequested(@RequestParam Long idUser,
+                                                        @RequestParam(defaultValue = "0", required = false) int page,
+                                                        @RequestParam(defaultValue = "10", required = false) int size) {
+        userService.checkRoleAdmin(idUser);
+        Page<OrderPayment> orderPaymentList = orderPaymentService.getAllReturnRequested(CommonUtils.toPageable(page, size));
+        return new ResponseEntity<>(orderPaymentList, HttpStatus.OK);
+    }
+
     @GetMapping("/get-all-order-payment")
     public ResponseEntity<Object> getAllOrderPaymentByIdUserAndOrderPaymentStatus
             (@RequestParam Long idUser, @RequestParam(required = false) OrderPaymentStatus orderPaymentStatus,

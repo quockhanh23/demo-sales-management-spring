@@ -35,7 +35,7 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
      * Luồng trạng thái hợp lệ của đơn hàng:
      * ORDER_SUCCESSFUL -> ORDER_CONFIRM | ORDER_CANCELLED
      * ORDER_CONFIRM    -> DELIVERY_SUCCESSFUL | ORDER_CANCELLED
-     * DELIVERY_SUCCESSFUL -> ORDER_RETURN
+     * DELIVERY_SUCCESSFUL -> ORDER_RETURN (chỉ admin; người mua gửi yêu cầu qua requestReturn)
      * ORDER_CANCELLED, ORDER_RETURN: trạng thái cuối
      */
     private static final Map<OrderPaymentStatus, Set<OrderPaymentStatus>> ALLOWED_TRANSITIONS = Map.of(
@@ -113,6 +113,8 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
         orderPayment.setTotalOrderAmount(totalOrderAmount);
         orderPayment.setId(null);
         orderPayment.setEstimatedOverdue(false);
+        orderPayment.setReturnRequestedAt(null);
+        orderPayment.setReturnRejectedAt(null);
         orderPayment.setOrderPaymentStatus(OrderPaymentStatus.ORDER_SUCCESSFUL);
         orderPayment.setCreatedAt(new Date());
         orderPayment.setDeliveryMethod("COD");
@@ -165,16 +167,17 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
             throw new InvalidException("Trạng thái đơn hàng không hợp lệ");
         }
         // Khoá dòng đơn hàng: 2 request huỷ / trả cùng lúc sẽ chạy lần lượt, request sau thấy trạng thái mới
-        OrderPayment orderPayment = orderPaymentRepository.findByIdForUpdate(idOrderPayment)
-                .orElseThrow(() -> new InvalidException("Không tìm thấy Đơn hàng"));
-        // Admin được đổi mọi trạng thái; người mua chỉ được huỷ / trả / xác nhận đã nhận đơn của chính mình
+        OrderPayment orderPayment = lockOrder(idOrderPayment);
+        // Admin được đổi mọi trạng thái; người mua chỉ được huỷ / xác nhận đã nhận đơn của chính mình
         User user = userService.checkExistUser(idUser);
         if (!SalesManagementConstants.ROLE_ADMIN.equals(user.getRole())) {
             if (!Objects.equals(orderPayment.getIdUser(), idUser)) {
                 throw new InvalidException(MessageConstants.ORDER_IS_NOT_OF_USE);
             }
+            if (OrderPaymentStatus.ORDER_RETURN.equals(status)) {
+                throw new InvalidException("Trả hàng cần được cửa hàng duyệt, vui lòng gửi yêu cầu trả hàng");
+            }
             if (!OrderPaymentStatus.ORDER_CANCELLED.equals(status)
-                    && !OrderPaymentStatus.ORDER_RETURN.equals(status)
                     && !OrderPaymentStatus.DELIVERY_SUCCESSFUL.equals(status)) {
                 throw new InvalidException(MessageConstants.NOT_ADMIN);
             }
@@ -194,6 +197,55 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
                 initOrderPaymentHistory(status, orderPayment.getId());
         orderPaymentHistoryRepository.save(orderPaymentHistory);
         return orderPaymentRepository.save(orderPayment);
+    }
+
+    @Override
+    @Transactional
+    public OrderPayment requestReturn(Long idOrderPayment, Long idUser) {
+        // Khoá dòng: bấm đúp hoặc admin đang duyệt cùng lúc thì chạy lần lượt
+        OrderPayment orderPayment = lockOrder(idOrderPayment);
+        userService.checkExistUser(idUser);
+        if (!Objects.equals(orderPayment.getIdUser(), idUser)) {
+            throw new InvalidException(MessageConstants.ORDER_IS_NOT_OF_USE);
+        }
+        if (!OrderPaymentStatus.DELIVERY_SUCCESSFUL.equals(orderPayment.getOrderPaymentStatus())) {
+            throw new InvalidException("Chỉ có thể yêu cầu trả đơn hàng đã giao");
+        }
+        if (Objects.nonNull(orderPayment.getReturnRequestedAt())) {
+            throw new InvalidException("Đơn hàng này đang chờ duyệt trả hàng");
+        }
+        Date now = new Date();
+        orderPayment.setReturnRequestedAt(now);
+        orderPayment.setReturnRejectedAt(null);
+        orderPayment.setUpdatedAt(now);
+        return orderPaymentRepository.save(orderPayment);
+    }
+
+    @Override
+    @Transactional
+    public OrderPayment rejectReturn(Long idOrderPayment, Long idAdmin) {
+        OrderPayment orderPayment = lockOrder(idOrderPayment);
+        userService.checkRoleAdmin(idAdmin);
+        if (!OrderPaymentStatus.DELIVERY_SUCCESSFUL.equals(orderPayment.getOrderPaymentStatus())
+                || Objects.isNull(orderPayment.getReturnRequestedAt())) {
+            throw new InvalidException("Đơn hàng này không có yêu cầu trả hàng");
+        }
+        Date now = new Date();
+        orderPayment.setReturnRequestedAt(null);
+        orderPayment.setReturnRejectedAt(now);
+        orderPayment.setUpdatedAt(now);
+        return orderPaymentRepository.save(orderPayment);
+    }
+
+    private OrderPayment lockOrder(Long idOrderPayment) {
+        return orderPaymentRepository.findByIdForUpdate(idOrderPayment)
+                .orElseThrow(() -> new InvalidException("Không tìm thấy Đơn hàng"));
+    }
+
+    @Override
+    public Page<OrderPayment> getAllReturnRequested(Pageable pageable) {
+        return orderPaymentRepository.getAllOrderPaymentByOrderPaymentStatusAndReturnRequestedAtIsNotNullOrderByIdDesc
+                (OrderPaymentStatus.DELIVERY_SUCCESSFUL, pageable);
     }
 
     /**

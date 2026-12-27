@@ -115,10 +115,11 @@ public class ProductServiceImpl implements ProductService {
     /**
      * Khoá dòng sản phẩm (giống lúc đặt hàng trừ kho) để không ghi đè số lượng
      * khi có đơn hàng đang trừ kho cùng lúc. Phải gọi trong transaction.
+     * Sản phẩm đã xoá (ví dụ ở tab khác) coi như không tồn tại.
      */
     private Product lockProduct(Long idProduct) {
         return productRepository.findAllByIdProductInForUpdate(List.of(idProduct))
-                .stream().findFirst()
+                .stream().filter(product -> !product.isDelete()).findFirst()
                 .orElseThrow(() -> new InvalidException(MessageConstants.NOT_FOUND_PRODUCT));
     }
 

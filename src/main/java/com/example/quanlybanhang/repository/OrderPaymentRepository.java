@@ -39,6 +39,10 @@ public interface OrderPaymentRepository extends JpaRepository<OrderPayment, Long
 
     List<OrderPayment> getAllOrderPaymentByOrderPaymentStatusOrderByIdDesc(OrderPaymentStatus status);
 
+    // Các đơn đang chờ duyệt trả hàng
+    Page<OrderPayment> getAllOrderPaymentByOrderPaymentStatusAndReturnRequestedAtIsNotNullOrderByIdDesc
+            (OrderPaymentStatus status, Pageable pageable);
+
     /**
      * Chỉ cập nhật cột quá hạn, không ghi lại cả dòng để tránh đè trạng thái đơn vừa được đổi.
      * clearAutomatically: tách các entity đã tải, để gán cờ quá hạn lên chúng không bị ghi xuống DB.
