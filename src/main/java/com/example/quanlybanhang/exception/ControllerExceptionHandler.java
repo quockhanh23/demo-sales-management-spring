@@ -3,6 +3,7 @@ package com.example.quanlybanhang.exception;
 import org.springframework.beans.TypeMismatchException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.BindException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.web.ErrorResponse;
@@ -36,9 +37,9 @@ public class ControllerExceptionHandler {
 
     /**
      * Tham số sai kiểu (ví dụ idProduct=abc) hoặc body không phải JSON hợp lệ.
-     * 2 loại này không phải ErrorResponse nên phải xử lý riêng, nếu không sẽ thành lỗi 500.
+     * Xử lý riêng để không thành lỗi 500 hay lộ thông báo kỹ thuật (BindException: tham số của bộ lọc).
      */
-    @ExceptionHandler({TypeMismatchException.class, HttpMessageNotReadableException.class})
+    @ExceptionHandler({TypeMismatchException.class, BindException.class, HttpMessageNotReadableException.class})
     public ResponseEntity<ErrorMessage> badInputException(Exception exception, WebRequest request) {
         ErrorMessage message = new ErrorMessage();
         message.setStatusCode(HttpStatus.BAD_REQUEST.value());

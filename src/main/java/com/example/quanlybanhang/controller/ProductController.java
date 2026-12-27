@@ -1,5 +1,6 @@
 package com.example.quanlybanhang.controller;
 
+import com.example.quanlybanhang.common.ProductFilter;
 import com.example.quanlybanhang.common.CommonUtils;
 import com.example.quanlybanhang.constant.MessageConstants;
 import com.example.quanlybanhang.constant.SalesManagementConstants;
@@ -58,6 +59,15 @@ public class ProductController {
         return new ResponseEntity<>(HttpStatus.OK);
     }
 
+    @PutMapping("/update-price-quantity")
+    public ResponseEntity<Object> updatePriceAndQuantity(@RequestBody UpdateProductRequest request,
+                                                         @RequestParam Long idProduct,
+                                                         @RequestParam Long idUser) {
+        userService.checkRoleAdmin(idUser);
+        productService.updatePriceAndQuantity(request, idProduct);
+        return new ResponseEntity<>(HttpStatus.OK);
+    }
+
     @DeleteMapping("/delete-product")
     public ResponseEntity<Object> deleteProduct(@RequestParam Long idProduct, @RequestParam Long idUser) {
         userService.checkRoleAdmin(idUser);
@@ -74,6 +84,18 @@ public class ProductController {
         Pageable pageable = CommonUtils.toPageable(page, size);
         Page<ProductDTO> productDTOPage = productService.getAllProductPage(productName, stock, pageable);
         return new ResponseEntity<>(productDTOPage, HttpStatus.OK);
+    }
+
+    @GetMapping("/get-admin-product")
+    public ResponseEntity<Object> searchForAdmin(@RequestParam Long idUser,
+                                                 @RequestParam(required = false) String productName,
+                                                 @RequestParam(defaultValue = "ALL", required = false) ProductFilter filter,
+                                                 @RequestParam(defaultValue = "0", required = false) int page,
+                                                 @RequestParam(defaultValue = "10", required = false) int size)
+            throws IOException {
+        userService.checkRoleAdmin(idUser);
+        return new ResponseEntity<>(productService.searchForAdmin(productName, filter,
+                CommonUtils.toPageable(page, size)), HttpStatus.OK);
     }
 
     @GetMapping("/get-inactive-product")

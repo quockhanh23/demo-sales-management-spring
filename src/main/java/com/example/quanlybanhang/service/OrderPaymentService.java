@@ -1,5 +1,7 @@
 package com.example.quanlybanhang.service;
 
+import com.example.quanlybanhang.dto.AdminOrderDTO;
+import com.example.quanlybanhang.dto.AdminOrderFilter;
 import com.example.quanlybanhang.common.OrderPaymentStatus;
 import com.example.quanlybanhang.models.OrderPayment;
 
@@ -22,15 +24,13 @@ public interface OrderPaymentService {
      */
     OrderPayment rejectReturn(Long idOrderPayment, Long idAdmin, String reason);
 
-    /** Các đơn đang chờ duyệt trả hàng */
-    Page<OrderPayment> getAllReturnRequested(Pageable pageable);
-
     OrderPayment getDetailOrderPayment(Long idOrderPayment);
 
     /** orderPaymentStatus = null: mọi trạng thái */
     Page<OrderPayment> getAllOrderPaymentByIdUserAndOrderPaymentStatus
             (Long idUser, OrderPaymentStatus orderPaymentStatus, Pageable pageable);
 
-    Page<OrderPayment> getAllOrderPaymentByOrderPaymentStatus(OrderPaymentStatus orderPaymentStatus, Pageable pageable);
+    /** Danh sách đơn của mọi khách cho admin, kèm tên người đặt */
+    Page<AdminOrderDTO> searchForAdmin(AdminOrderFilter filter, Pageable pageable);
 
 }

@@ -44,6 +44,21 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     @Query(value = "select * " + OUT_STOCK + ORDER_BY, countQuery = "select count(*) " + OUT_STOCK, nativeQuery = true)
     Page<Product> searchOutStock(@Param("productName") String productName, Pageable pageable);
 
+    /**
+     * Sản phẩm chưa xoá cho trang quản lý; status null: cả đang bán và đã ẩn.
+     */
+    @Query("select p from Product p where p.isDelete = false and (:status is null or p.status = :status) " +
+            "and p.quantity between :minQuantity and :maxQuantity " +
+            "and (:keyword = '' or p.productName like concat('%', :keyword, '%') escape '!') order by p.idProduct desc")
+    Page<Product> searchForAdmin(@Param("keyword") String keyword, @Param("status") String status,
+                                 @Param("minQuantity") int minQuantity, @Param("maxQuantity") int maxQuantity,
+                                 Pageable pageable);
+
+    @Query("select count(p) from Product p where p.isDelete = false and p.status = :status " +
+            "and p.quantity between :minQuantity and :maxQuantity")
+    long countByStatusAndQuantity(@Param("status") String status, @Param("minQuantity") int minQuantity,
+                                  @Param("maxQuantity") int maxQuantity);
+
     // Sản phẩm đã ẩn (INACTIVE) cho admin xem lại và mở bán lại
     @Query(value = "select * from product where is_delete = false and status = 'INACTIVE'" + ORDER_BY, nativeQuery = true)
     List<Product> getAllInactiveProduct();

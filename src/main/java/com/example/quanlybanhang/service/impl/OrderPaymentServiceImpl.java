@@ -1,5 +1,10 @@
 package com.example.quanlybanhang.service.impl;
 
+import org.springframework.beans.BeanUtils;
+import com.example.quanlybanhang.repository.UserRepository;
+import com.example.quanlybanhang.dto.AdminOrderFilter;
+import com.example.quanlybanhang.dto.AdminOrderDTO;
+import com.example.quanlybanhang.common.CommonUtils;
 import com.example.quanlybanhang.common.AddressStatus;
 import com.example.quanlybanhang.common.OrderPaymentStatus;
 import com.example.quanlybanhang.constant.MessageConstants;
@@ -28,6 +33,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -68,6 +75,7 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
 
     private final OrderPaymentRepository orderPaymentRepository;
     private final OrderPaymentHistoryRepository orderPaymentHistoryRepository;
+    private final UserRepository userRepository;
 
     private void validateOrderPayment(OrderPayment orderPayment) {
         if (orderPayment.getIdUser() == null) {
@@ -269,12 +277,6 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
                 .orElseThrow(() -> new InvalidException("Không tìm thấy Đơn hàng"));
     }
 
-    @Override
-    public Page<OrderPayment> getAllReturnRequested(Pageable pageable) {
-        return orderPaymentRepository.getAllOrderPaymentByOrderPaymentStatusAndReturnRequestedAtIsNotNullOrderByIdDesc
-                (OrderPaymentStatus.DELIVERY_SUCCESSFUL, pageable);
-    }
-
     /**
      * Đơn hàng quá hạn khi đã hết ngày giao dự kiến (giao diện chỉ hiện ngày nên không xét giờ phút).
      */
@@ -326,12 +328,35 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
     }
 
     @Override
-    public Page<OrderPayment> getAllOrderPaymentByOrderPaymentStatus(OrderPaymentStatus orderPaymentStatus,
-                                                                     Pageable pageable) {
-        Page<OrderPayment> orderPaymentPage = Objects.isNull(orderPaymentStatus)
-                ? orderPaymentRepository.getAllOrderPaymentByOrderByIdDesc(pageable)
-                : orderPaymentRepository.getAllOrderPaymentByOrderPaymentStatusOrderByIdDesc(orderPaymentStatus, pageable);
-        refreshEstimatedOverdue(orderPaymentPage.getContent());
-        return orderPaymentPage;
+    public Page<AdminOrderDTO> searchForAdmin(AdminOrderFilter filter, Pageable pageable) {
+        LocalDate today = LocalDate.now();
+        LocalDate from = filter.getFromDate();
+        LocalDate to = filter.getToDate();
+        if (from != null && to != null && from.isAfter(to)) {
+            throw new InvalidException("Từ ngày không được sau đến ngày");
+        }
+        // Không có đơn ở tương lai: đến ngày từ hôm nay trở đi thì khỏi lọc
+        Date before = to == null || !to.isBefore(today) ? null : CommonUtils.startOfDay(to.plusDays(1));
+        OrderPaymentStatus status = filter.isReturnRequested()
+                ? OrderPaymentStatus.DELIVERY_SUCCESSFUL : filter.getOrderPaymentStatus();
+        Page<OrderPayment> orderPage = orderPaymentRepository.searchForAdmin(status, filter.getIdCustomer(),
+                filter.isReturnRequested(), filter.isOverdue() ? CommonUtils.startOfDay(today) : null,
+                NOT_DELIVERED_STATUSES, from == null ? null : CommonUtils.startOfDay(from), before,
+                StringUtils.trimToEmpty(filter.getKeyword()), CommonUtils.toLikeKeyword(filter.getKeyword()), pageable);
+        refreshEstimatedOverdue(orderPage.getContent());
+        Map<Long, User> customers = userRepository
+                .findAllById(orderPage.stream().map(OrderPayment::getIdUser).distinct().toList())
+                .stream().collect(Collectors.toMap(User::getId, Function.identity()));
+        return orderPage.map(order -> toAdminOrder(order, customers.get(order.getIdUser())));
+    }
+
+    private AdminOrderDTO toAdminOrder(OrderPayment order, User customer) {
+        AdminOrderDTO dto = new AdminOrderDTO();
+        BeanUtils.copyProperties(order, dto);
+        if (customer != null) {
+            dto.setCustomerName(customer.getFullName());
+            dto.setCustomerUsername(customer.getUsername());
+        }
+        return dto;
     }
 }

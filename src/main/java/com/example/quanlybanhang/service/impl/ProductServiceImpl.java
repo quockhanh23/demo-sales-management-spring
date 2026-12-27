@@ -1,5 +1,6 @@
 package com.example.quanlybanhang.service.impl;
 
+import com.example.quanlybanhang.common.ProductFilter;
 import com.example.quanlybanhang.common.CommonUtils;
 import com.example.quanlybanhang.constant.CommonConstant;
 import com.example.quanlybanhang.constant.MessageConstants;
@@ -82,15 +83,19 @@ public class ProductServiceImpl implements ProductService {
         if (productName.length() > 200) {
             throw new InvalidException("Tên sản phẩm không quá 200 kí tự");
         }
+        validatePrice(price);
+        if (StringUtils.isNotEmpty(description) && description.length() > 500) {
+            throw new InvalidException(MessageConstants.PRODUCT_DESCRIPTION_MAX_SIZE);
+        }
+    }
+
+    private void validatePrice(String price) {
         if (StringUtils.isBlank(price)) {
             throw new InvalidException(MessageConstants.PRODUCT_PRICE_NOT_EMPTY);
         }
         // Giá VNĐ: số nguyên, tối đa 12 chữ số (không nhận dạng 1e300 làm tổng tiền đơn hàng vượt độ dài cột)
         if (!price.trim().matches("[0-9]{1,12}")) {
             throw new InvalidException(MessageConstants.PRODUCT_PRICE_INVALID);
-        }
-        if (StringUtils.isNotEmpty(description) && description.length() > 500) {
-            throw new InvalidException(MessageConstants.PRODUCT_DESCRIPTION_MAX_SIZE);
         }
     }
 
@@ -147,12 +152,6 @@ public class ProductServiceImpl implements ProductService {
         Product product = lockProduct(idProduct);
         validateProductFields(productRequest.getProductName(), productRequest.getPrice(),
                 productRequest.getDescription());
-        if (Objects.isNull(productRequest.getQuantity())) {
-            throw new InvalidException(MessageConstants.PRODUCT_QUANTITY_NOT_EMPTY);
-        }
-        if (productRequest.getQuantity() < 0) {
-            throw new InvalidException(MessageConstants.PRODUCT_QUANTITY_MUST_NOT_NEGATIVE);
-        }
         // Không gửi idCategory thì giữ danh mục cũ
         if (Objects.nonNull(productRequest.getIdCategory())) {
             validateCategory(productRequest.getIdCategory());
@@ -164,11 +163,31 @@ public class ProductServiceImpl implements ProductService {
         }
         product.setProductName(productRequest.getProductName());
         product.setDescription(productRequest.getDescription());
-        product.setQuantity(resolveNewQuantity(productRequest, product.getQuantity()));
-        product.setOutOfStock(product.getQuantity() <= 0);
-        product.setPrice(productRequest.getPrice().trim());
-        product.setUpdatedAt(new Date());
+        applyPriceAndQuantity(product, productRequest);
         productRepository.save(product);
+    }
+
+    @Override
+    @Transactional
+    public void updatePriceAndQuantity(UpdateProductRequest request, Long idProduct) {
+        Product product = lockProduct(idProduct);
+        validatePrice(request.getPrice());
+        applyPriceAndQuantity(product, request);
+        productRepository.save(product);
+    }
+
+    /** Giá phải được kiểm tra trước khi gọi */
+    private void applyPriceAndQuantity(Product product, UpdateProductRequest request) {
+        if (Objects.isNull(request.getQuantity())) {
+            throw new InvalidException(MessageConstants.PRODUCT_QUANTITY_NOT_EMPTY);
+        }
+        if (request.getQuantity() < 0) {
+            throw new InvalidException(MessageConstants.PRODUCT_QUANTITY_MUST_NOT_NEGATIVE);
+        }
+        product.setQuantity(resolveNewQuantity(request, product.getQuantity()));
+        product.setOutOfStock(product.getQuantity() <= 0);
+        product.setPrice(request.getPrice().trim());
+        product.setUpdatedAt(new Date());
     }
 
     /**
@@ -184,6 +203,25 @@ public class ProductServiceImpl implements ProductService {
                     + "), vui lòng tải lại trang rồi sửa số lượng");
         }
         return request.getQuantity();
+    }
+
+    @Override
+    public Page<ProductDTO> searchForAdmin(String productName, ProductFilter filter, Pageable pageable)
+            throws IOException {
+        String status = switch (filter) {
+            case ALL -> null;
+            case HIDDEN -> SalesManagementConstants.STATUS_INACTIVE;
+            default -> SalesManagementConstants.STATUS_ACTIVE;
+        };
+        int minQuantity = filter == ProductFilter.LOW_STOCK ? 1 : Integer.MIN_VALUE;
+        int maxQuantity = switch (filter) {
+            case LOW_STOCK -> ProductFilter.LOW_STOCK_MAX;
+            case OUT_OF_STOCK -> 0;
+            default -> Integer.MAX_VALUE;
+        };
+        Page<Product> page = productRepository.searchForAdmin(
+                CommonUtils.toLikeKeyword(productName), status, minQuantity, maxQuantity, pageable);
+        return new PageImpl<>(convertToProductDTO(page.getContent()), pageable, page.getTotalElements());
     }
 
     @Override

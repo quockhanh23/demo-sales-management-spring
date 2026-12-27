@@ -1,5 +1,7 @@
 package com.example.quanlybanhang.controller;
 
+import org.apache.commons.lang3.StringUtils;
+import com.example.quanlybanhang.service.DashboardService;
 import com.example.quanlybanhang.common.CommonUtils;
 import com.example.quanlybanhang.constant.MessageConstants;
 import com.example.quanlybanhang.constant.SalesManagementConstants;
@@ -23,9 +25,18 @@ public class AdminController {
 
     private final UserService userService;
     private final UserRepository userRepository;
+    private final DashboardService dashboardService;
+
+    @GetMapping("/dashboard")
+    public ResponseEntity<Object> getDashboard(@RequestParam Long idAdmin) {
+        userService.checkRoleAdmin(idAdmin);
+        return new ResponseEntity<>(dashboardService.getDashboard(), HttpStatus.OK);
+    }
 
     @GetMapping("/get-all-user")
     public ResponseEntity<Object> getAllUser(@RequestParam Long idAdmin,
+                                             @RequestParam(required = false) String keyword,
+                                             @RequestParam(required = false) String status,
                                              @RequestParam(defaultValue = "0", required = false) int page,
                                              @RequestParam(defaultValue = "10", required = false) int size) {
         User admin = userService.checkExistUser(idAdmin);
@@ -33,7 +44,8 @@ public class AdminController {
             throw new InvalidException(MessageConstants.NOT_ADMIN);
         }
         Page<UserDTO> userPage = userRepository
-                .findAllByIdNotOrderByIdAsc(idAdmin, CommonUtils.toPageable(page, size))
+                .searchForAdmin(idAdmin, CommonUtils.toLikeKeyword(keyword), StringUtils.trimToNull(status),
+                        CommonUtils.toPageable(page, size))
                 .map(user -> {
                     UserDTO userDTO = new UserDTO();
                     BeanUtils.copyProperties(user, userDTO);

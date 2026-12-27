@@ -1,5 +1,6 @@
 package com.example.quanlybanhang.service;
 
+import com.example.quanlybanhang.common.ProductFilter;
 import com.example.quanlybanhang.dto.ProductDTO;
 import com.example.quanlybanhang.dto.UpdateProductRequest;
 import com.example.quanlybanhang.models.Product;
@@ -41,6 +42,13 @@ public interface ProductService {
     void softDelete(Long idProduct);
 
     void updateProduct(UpdateProductRequest productRequest, Long idProduct);
+
+    /**
+     * Sửa nhanh giá và số lượng ở bảng quản lý, các thông tin khác giữ nguyên.
+     */
+    void updatePriceAndQuantity(UpdateProductRequest request, Long idProduct);
+
+    Page<ProductDTO> searchForAdmin(String productName, ProductFilter filter, Pageable pageable) throws IOException;
 
     Page<ProductDTO> getAllProductPage(String productName, String stock, Pageable pageable) throws IOException;
 

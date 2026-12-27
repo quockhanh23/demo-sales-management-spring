@@ -1,5 +1,7 @@
 package com.example.quanlybanhang.controller;
 
+import com.example.quanlybanhang.dto.AdminOrderDTO;
+import com.example.quanlybanhang.dto.AdminOrderFilter;
 import com.example.quanlybanhang.common.CommonUtils;
 import com.example.quanlybanhang.common.OrderPaymentStatus;
 import com.example.quanlybanhang.dto.ReturnReasonRequest;
@@ -51,15 +53,6 @@ public class OrderPaymentController {
         return new ResponseEntity<>(orderPaymentService.rejectReturn(idOrderPayment, idUser, request.getReason()), HttpStatus.OK);
     }
 
-    @GetMapping("/get-return-requested")
-    public ResponseEntity<Object> getAllReturnRequested(@RequestParam Long idUser,
-                                                        @RequestParam(defaultValue = "0", required = false) int page,
-                                                        @RequestParam(defaultValue = "10", required = false) int size) {
-        userService.checkRoleAdmin(idUser);
-        Page<OrderPayment> orderPaymentList = orderPaymentService.getAllReturnRequested(CommonUtils.toPageable(page, size));
-        return new ResponseEntity<>(orderPaymentList, HttpStatus.OK);
-    }
-
     @GetMapping("/get-all-order-payment")
     public ResponseEntity<Object> getAllOrderPaymentByIdUserAndOrderPaymentStatus
             (@RequestParam Long idUser, @RequestParam(required = false) OrderPaymentStatus orderPaymentStatus,
@@ -71,14 +64,12 @@ public class OrderPaymentController {
     }
 
     @GetMapping("/get-all-payment")
-    public ResponseEntity<Object> getAllOrderPaymentByOrderPaymentStatus
-            (@RequestParam Long idUser, @RequestParam(required = false) OrderPaymentStatus orderPaymentStatus,
-             @RequestParam(defaultValue = "0", required = false) int page,
-             @RequestParam(defaultValue = "10", required = false) int size) {
+    public ResponseEntity<Object> searchForAdmin(@RequestParam Long idUser, @ModelAttribute AdminOrderFilter filter,
+                                                 @RequestParam(defaultValue = "0", required = false) int page,
+                                                 @RequestParam(defaultValue = "10", required = false) int size) {
         userService.checkRoleAdmin(idUser);
-        Page<OrderPayment> orderPaymentList = orderPaymentService
-                .getAllOrderPaymentByOrderPaymentStatus(orderPaymentStatus, CommonUtils.toPageable(page, size));
-        return new ResponseEntity<>(orderPaymentList, HttpStatus.OK);
+        Page<AdminOrderDTO> orders = orderPaymentService.searchForAdmin(filter, CommonUtils.toPageable(page, size));
+        return new ResponseEntity<>(orders, HttpStatus.OK);
     }
 
     @GetMapping("/get-detail-order-payment")

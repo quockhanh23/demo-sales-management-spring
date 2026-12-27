@@ -1,5 +1,6 @@
 package com.example.quanlybanhang.repository;
 
+import java.util.Date;
 import com.example.quanlybanhang.common.OrderPaymentStatus;
 import com.example.quanlybanhang.common.ShoppingCartDetailStatus;
 import com.example.quanlybanhang.models.OrderPayment;
@@ -33,13 +34,67 @@ public interface OrderPaymentRepository extends JpaRepository<OrderPayment, Long
 
     Page<OrderPayment> getAllOrderPaymentByIdUserOrderByIdDesc(Long idUser, Pageable pageable);
 
-    Page<OrderPayment> getAllOrderPaymentByOrderByIdDesc(Pageable pageable);
+    /**
+     * Danh sách đơn cho admin; tham số null / false / rỗng thì bỏ qua điều kiện đó.
+     * Mã đơn hàng hiện trên giao diện là idShoppingCart. overdueBefore: 0 giờ hôm nay nếu chỉ lấy đơn quá hạn.
+     */
+    @Query("select o from OrderPayment o left join User u on u.id = o.idUser " +
+            "where (:status is null or o.orderPaymentStatus = :status) " +
+            "and (:idCustomer is null or o.idUser = :idCustomer) " +
+            "and (:returnRequested = false or o.returnRequestedAt is not null) " +
+            "and (:overdueBefore is null " +
+            "  or (o.estimatedDelivery < :overdueBefore and o.orderPaymentStatus in :notDelivered)) " +
+            "and (:from is null or o.createdAt >= :from) and (:to is null or o.createdAt < :to) " +
+            "and (:code = '' or cast(o.idShoppingCart as string) = :code " +
+            "  or u.fullName like concat('%', :keyword, '%') escape '!' " +
+            "  or u.username like concat('%', :keyword, '%') escape '!') " +
+            "order by o.id desc")
+    Page<OrderPayment> searchForAdmin(@Param("status") OrderPaymentStatus status,
+                                      @Param("idCustomer") Long idCustomer,
+                                      @Param("returnRequested") boolean returnRequested,
+                                      @Param("overdueBefore") Date overdueBefore,
+                                      @Param("notDelivered") List<OrderPaymentStatus> notDelivered,
+                                      @Param("from") Date from,
+                                      @Param("to") Date to,
+                                      @Param("code") String code,
+                                      @Param("keyword") String keyword,
+                                      Pageable pageable);
 
-    Page<OrderPayment> getAllOrderPaymentByOrderPaymentStatusOrderByIdDesc(OrderPaymentStatus status, Pageable pageable);
+    long countByOrderPaymentStatus(OrderPaymentStatus status);
 
-    // Các đơn đang chờ duyệt trả hàng
-    Page<OrderPayment> getAllOrderPaymentByOrderPaymentStatusAndReturnRequestedAtIsNotNullOrderByIdDesc
-            (OrderPaymentStatus status, Pageable pageable);
+    long countByOrderPaymentStatusAndReturnRequestedAtIsNotNull(OrderPaymentStatus status);
+
+    long countByOrderPaymentStatusInAndEstimatedDeliveryBefore(List<OrderPaymentStatus> statuses, Date before);
+
+    /** Ngày giao và số tiền của 1 đơn đã giao */
+    interface DeliveredAmount {
+        Date getDeliveredAt();
+
+        String getAmount();
+    }
+
+    /**
+     * Các đơn đã giao từ thời điểm from (lấy ngày giao trong lịch sử đơn), không tính đơn đã trả hàng.
+     */
+    @Query("select h.createdAt as deliveredAt, o.totalOrderAmount as amount " +
+            "from OrderPaymentHistory h join OrderPayment o on o.id = h.idOrderPayment " +
+            "where h.status = :delivered and o.orderPaymentStatus = :delivered and h.createdAt >= :from")
+    List<DeliveredAmount> findDeliveredAmounts(@Param("delivered") OrderPaymentStatus delivered,
+                                               @Param("from") Date from);
+
+    interface SoldProduct {
+        Long getIdProduct();
+
+        Long getSoldQuantity();
+    }
+
+    /** Sản phẩm bán được nhiều nhất trong các đơn đã giao */
+    @Query("select d.idProduct as idProduct, sum(d.quantity) as soldQuantity " +
+            "from ShoppingCartDetail d join OrderPayment o on o.idShoppingCart = d.idShoppingCart " +
+            "where d.status = :detailStatus and o.orderPaymentStatus = :delivered " +
+            "group by d.idProduct order by sum(d.quantity) desc, d.idProduct desc")
+    List<SoldProduct> findBestSellers(@Param("detailStatus") ShoppingCartDetailStatus detailStatus,
+                                      @Param("delivered") OrderPaymentStatus delivered, Pageable pageable);
 
     /**
      * Chỉ cập nhật cột quá hạn, không ghi lại cả dòng để tránh đè trạng thái đơn vừa được đổi.

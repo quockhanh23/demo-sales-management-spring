@@ -1,5 +1,8 @@
 package com.example.quanlybanhang.common;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Date;
 import com.example.quanlybanhang.constant.SalesManagementConstants;
 import com.example.quanlybanhang.constant.UploadFileConstant;
 import com.example.quanlybanhang.exception.InvalidException;
@@ -20,6 +23,18 @@ public class CommonUtils {
             throw new InvalidException("Tham số phân trang không hợp lệ");
         }
         return PageRequest.of(page, size);
+    }
+
+    /**
+     * Chuẩn bị từ khoá cho câu JPQL "like ... escape '!'": bỏ dấu cách thừa, ký tự % và _ tìm đúng nghĩa đen.
+     */
+    public static String toLikeKeyword(String keyword) {
+        return StringUtils.trimToEmpty(keyword).replace("!", "!!").replace("%", "!%").replace("_", "!_");
+    }
+
+    /** 0 giờ của ngày theo múi giờ máy chủ */
+    public static Date startOfDay(LocalDate day) {
+        return Date.from(day.atStartOfDay(ZoneId.systemDefault()).toInstant());
     }
 
     /**
