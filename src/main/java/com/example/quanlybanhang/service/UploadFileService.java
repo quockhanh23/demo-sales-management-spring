@@ -1,6 +1,5 @@
 package com.example.quanlybanhang.service;
 
-import com.example.quanlybanhang.constant.UploadFileConstant;
 import com.example.quanlybanhang.exception.InvalidException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -18,10 +17,6 @@ public class UploadFileService {
 
     @Value("${app.upload.image-dir}")
     private String imageDir;
-
-    public void directoryCreateInHardDrive() throws IOException {
-        Files.createDirectories(new File(UploadFileConstant.SRC_IMAGE_HARD_DRIVE).toPath());
-    }
 
     /**
      * File ảnh trong thư mục upload (app.upload.image-dir); tạo thư mục, kể cả thư mục cha, nếu chưa có.

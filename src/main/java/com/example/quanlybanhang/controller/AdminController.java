@@ -1,14 +1,11 @@
 package com.example.quanlybanhang.controller;
 
 import com.example.quanlybanhang.common.CommonUtils;
-import com.example.quanlybanhang.common.OrderPaymentStatus;
 import com.example.quanlybanhang.constant.MessageConstants;
 import com.example.quanlybanhang.constant.SalesManagementConstants;
 import com.example.quanlybanhang.dto.UserDTO;
 import com.example.quanlybanhang.exception.InvalidException;
-import com.example.quanlybanhang.models.OrderPayment;
 import com.example.quanlybanhang.models.User;
-import com.example.quanlybanhang.repository.OrderPaymentRepository;
 import com.example.quanlybanhang.repository.UserRepository;
 import com.example.quanlybanhang.service.UserService;
 import lombok.RequiredArgsConstructor;
@@ -18,7 +15,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/admin")
@@ -26,7 +22,6 @@ import java.util.List;
 public class AdminController {
 
     private final UserService userService;
-    private final OrderPaymentRepository orderPaymentRepository;
     private final UserRepository userRepository;
 
     @GetMapping("/get-all-user")
@@ -59,13 +54,5 @@ public class AdminController {
             throw new InvalidException("Hành động không hợp lệ, chỉ nhận ACTIVE hoặc BANED");
         }
         return new ResponseEntity<>(HttpStatus.OK);
-    }
-
-    @GetMapping("/order-waiting")
-    public ResponseEntity<Object> getAllOrderWaiting(@RequestParam Long idAdmin) {
-        userService.checkRoleAdmin(idAdmin);
-        List<OrderPayment> orderPaymentList = orderPaymentRepository
-                .getAllOrderPaymentByOrderPaymentStatusOrderByIdDesc(OrderPaymentStatus.ORDER_SUCCESSFUL);
-        return new ResponseEntity<>(orderPaymentList, HttpStatus.OK);
     }
 }

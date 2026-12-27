@@ -15,7 +15,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 
-import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Objects;
@@ -28,13 +27,6 @@ public class ProductRatingServiceImpl implements ProductRatingService {
     private final OrderPaymentRepository orderPaymentRepository;
     private final UserService userService;
     private final ProductService productService;
-
-    @Override
-    public List<ProductRating> findAllByProductIdAndType(Long idProduct, String type) {
-        List<ProductRating> productRatingList = productRatingRepository.findAllByProductIdAndNumberOfRate(idProduct, type);
-        if (CollectionUtils.isEmpty(productRatingList)) productRatingList = new ArrayList<>();
-        return productRatingList;
-    }
 
     @Override
     public List<StarCount> countByStar(Long idProduct) {

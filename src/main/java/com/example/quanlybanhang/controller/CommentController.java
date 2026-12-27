@@ -12,7 +12,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/comments")
@@ -21,25 +20,12 @@ public class CommentController {
 
     private final CommentService commentService;
 
-    @GetMapping("/get-comment-by-user")
-    public ResponseEntity<Object> getAllCommentByUser(@RequestParam Long idUser) {
-        List<CommentResponse> list = commentService.findAllCommentByUserId(idUser);
-        return new ResponseEntity<>(list, HttpStatus.OK);
-    }
-
     @GetMapping("/get-comment-by-product")
     public ResponseEntity<Object> getAllCommentByProduct(@RequestParam Long idProduct,
                                                          @RequestParam(defaultValue = "0", required = false) int page,
                                                          @RequestParam(defaultValue = "10", required = false) int size) {
         Page<CommentResponse> list = commentService
                 .findAllCommentByProductId(idProduct, CommonUtils.toPageable(page, size));
-        return new ResponseEntity<>(list, HttpStatus.OK);
-    }
-
-    @GetMapping("/get-comment")
-    public ResponseEntity<Object> getAllCommentByProductAndUser(@RequestParam Long idProduct,
-                                                                @RequestParam Long idUser) {
-        List<CommentResponse> list = commentService.findAllCommentByProductIdAndUserId(idProduct, idUser);
         return new ResponseEntity<>(list, HttpStatus.OK);
     }
 

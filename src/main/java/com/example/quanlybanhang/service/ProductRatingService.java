@@ -7,8 +7,6 @@ import java.util.List;
 
 public interface ProductRatingService {
 
-    List<ProductRating> findAllByProductIdAndType(Long idProduct, String type);
-
     /**
      * Số lượt đánh giá theo từng mức sao; mức chưa ai đánh giá thì không có trong danh sách.
      */

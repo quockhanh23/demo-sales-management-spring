@@ -31,18 +31,8 @@ public class CommentServiceImpl implements CommentService {
     private final ProductService productService;
 
     @Override
-    public List<CommentResponse> findAllCommentByUserId(Long idUser) {
-        return commentRepository.findCommentByUserId(idUser);
-    }
-
-    @Override
     public Page<CommentResponse> findAllCommentByProductId(Long idProduct, Pageable pageable) {
         return commentRepository.findCommentByProductId(idProduct, pageable);
-    }
-
-    @Override
-    public List<CommentResponse> findAllCommentByProductIdAndUserId(Long idProduct, Long idUser) {
-        return commentRepository.findAllCommentByProductIdAndUserId(idProduct, idUser);
     }
 
     @Override

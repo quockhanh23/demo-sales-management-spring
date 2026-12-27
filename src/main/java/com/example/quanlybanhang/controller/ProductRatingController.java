@@ -31,13 +31,6 @@ public class ProductRatingController {
         return new ResponseEntity<>(productRating, HttpStatus.OK);
     }
 
-    @GetMapping("/star-level")
-    public ResponseEntity<Object> getAllStarByProductAndLevel(@RequestParam Long idProduct,
-                                                              @RequestParam String type) {
-        List<ProductRating> list = productRatingService.findAllByProductIdAndType(idProduct, type);
-        return new ResponseEntity<>(list, HttpStatus.OK);
-    }
-
     @PostMapping("/create-star")
     public ResponseEntity<Object> create(@RequestParam Long idProduct,
                                          @RequestParam Long idUser,

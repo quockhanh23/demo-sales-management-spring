@@ -1,7 +1,6 @@
 package com.example.quanlybanhang.controller;
 
 import com.example.quanlybanhang.constant.MessageConstants;
-import com.example.quanlybanhang.constant.SalesManagementConstants;
 import com.example.quanlybanhang.dto.ResetPassword;
 import com.example.quanlybanhang.dto.UserDTO;
 import com.example.quanlybanhang.exception.InvalidException;
@@ -26,23 +25,6 @@ public class UserController {
     public ResponseEntity<Object> createUser(@RequestBody User user) {
         userService.validateUser(user);
         return new ResponseEntity<>(user, HttpStatus.CREATED);
-    }
-
-    /**
-     * Đổi trạng thái user (ACTIVE / BANED). Chỉ admin được phép, dùng chung logic với /api/admin/user-action.
-     */
-    @GetMapping("/changeStatus")
-    public ResponseEntity<Object> changeStatus(@RequestParam Long idAdmin,
-                                               @RequestParam Long idUser,
-                                               @RequestParam String status) {
-        if (SalesManagementConstants.STATUS_ACTIVE.equalsIgnoreCase(status)) {
-            userService.unbanUser(idAdmin, idUser);
-        } else if (SalesManagementConstants.STATUS_USER_BANED.equalsIgnoreCase(status)) {
-            userService.banUser(idAdmin, idUser);
-        } else {
-            throw new InvalidException("Trạng thái không hợp lệ");
-        }
-        return new ResponseEntity<>(HttpStatus.OK);
     }
 
     @GetMapping("/getInformation")

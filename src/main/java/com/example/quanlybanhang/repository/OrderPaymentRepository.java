@@ -37,8 +37,6 @@ public interface OrderPaymentRepository extends JpaRepository<OrderPayment, Long
 
     Page<OrderPayment> getAllOrderPaymentByOrderPaymentStatusOrderByIdDesc(OrderPaymentStatus status, Pageable pageable);
 
-    List<OrderPayment> getAllOrderPaymentByOrderPaymentStatusOrderByIdDesc(OrderPaymentStatus status);
-
     // Các đơn đang chờ duyệt trả hàng
     Page<OrderPayment> getAllOrderPaymentByOrderPaymentStatusAndReturnRequestedAtIsNotNullOrderByIdDesc
             (OrderPaymentStatus status, Pageable pageable);

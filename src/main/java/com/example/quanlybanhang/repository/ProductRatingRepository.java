@@ -12,8 +12,6 @@ import java.util.List;
 @Repository
 public interface ProductRatingRepository extends JpaRepository<ProductRating, Long> {
 
-    List<ProductRating> findAllByProductIdAndNumberOfRate(Long idProduct, String type);
-
     // Đếm ngay trong DB, không tải từng lượt đánh giá lên
     @Query("select new com.example.quanlybanhang.dto.StarCount(r.numberOfRate, count(r)) " +
             "from ProductRating r where r.productId = :idProduct group by r.numberOfRate")
