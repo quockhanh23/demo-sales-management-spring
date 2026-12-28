@@ -16,6 +16,9 @@ import java.util.Set;
 @Repository
 public interface ProductRepository extends JpaRepository<Product, Long> {
 
+    /**
+     * Lấy các sản phẩm theo danh sách id, không khoá dòng.
+     */
     Set<Product> findAllByIdProductIn(List<Long> id);
 
     /**
@@ -26,6 +29,9 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     @Query("select p from Product p where p.idProduct in :ids order by p.idProduct") // khoá theo thứ tự id để tránh deadlock
     Set<Product> findAllByIdProductInForUpdate(@Param("ids") List<Long> ids);
 
+    /**
+     * Số sản phẩm chưa xoá trong danh mục, tính cả sản phẩm đã ẩn.
+     */
     @Query(value = "select count(*) from product where id_category = :idCategory and is_delete = false", nativeQuery = true)
     long countActiveByIdCategory(@Param("idCategory") Long idCategory);
 
@@ -43,6 +49,10 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     String ORDER_BY_SORT = " order by case when :sort = 'PRICE_ASC' then " + PRICE + " end, " +
             "case when :sort = 'PRICE_DESC' then " + PRICE + " end desc, id_product desc";
 
+    /**
+     * Tìm sản phẩm đang bán cho người mua. productName phải được escape ký tự đại diện của LIKE trước khi truyền;
+     * sort: tên của ProductSort.
+     */
     @Query(value = "select * " + SEARCH + ORDER_BY_SORT, countQuery = "select count(*) " + SEARCH, nativeQuery = true)
     Page<Product> search(@Param("productName") String productName, @Param("inStock") boolean inStock,
                          @Param("idCategory") Long idCategory, @Param("minPrice") Long minPrice,
@@ -58,12 +68,17 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
                                  @Param("minQuantity") int minQuantity, @Param("maxQuantity") int maxQuantity,
                                  Pageable pageable);
 
+    /**
+     * Số sản phẩm chưa xoá theo trạng thái, có tồn kho từ minQuantity đến maxQuantity.
+     */
     @Query("select count(p) from Product p where p.isDelete = false and p.status = :status " +
             "and p.quantity between :minQuantity and :maxQuantity")
     long countByStatusAndQuantity(@Param("status") String status, @Param("minQuantity") int minQuantity,
                                   @Param("maxQuantity") int maxQuantity);
 
-    // Sản phẩm đã ẩn (INACTIVE) cho admin xem lại và mở bán lại
+    /**
+     * Sản phẩm đã ẩn (INACTIVE) cho admin xem lại và mở bán lại.
+     */
     @Query(value = "select * from product where is_delete = false and status = 'INACTIVE'" + ORDER_BY, nativeQuery = true)
     List<Product> getAllInactiveProduct();
 }

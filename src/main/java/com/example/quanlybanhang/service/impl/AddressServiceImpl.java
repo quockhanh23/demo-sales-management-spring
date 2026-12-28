@@ -40,6 +40,9 @@ public class AddressServiceImpl implements AddressService {
         saveNewAddress(address, CollectionUtils.isEmpty(getAllByIdUser(address.getIdUser())));
     }
 
+    /**
+     * Lưu thành một địa chỉ mới đang hoạt động; inUse: có là địa chỉ mặc định không.
+     */
     private void saveNewAddress(Address address, boolean inUse) {
         address.setId(null);
         address.setInUse(inUse);
@@ -76,6 +79,9 @@ public class AddressServiceImpl implements AddressService {
         addressRepository.save(address);
     }
 
+    /**
+     * Kiểm tra người nhận và địa chỉ, đồng thời bỏ dấu cách thừa ở tên người nhận và phường/xã.
+     */
     private void validateAddress(Address address) {
         address.setReceiverName(StringUtils.trimToNull(address.getReceiverName()));
         if (address.getReceiverName() == null) {
@@ -172,6 +178,9 @@ public class AddressServiceImpl implements AddressService {
                 .orElseThrow(() -> new InvalidException(MessageConstants.NOT_FOUND_USER));
     }
 
+    /**
+     * Lấy địa chỉ chưa xoá của đúng user; không thoả thì báo không tìm thấy.
+     */
     private Address getAddressOfUser(Long idUser, Long idAddress) {
         Address address = getDetailAddress(idAddress);
         if (!Objects.equals(address.getIdUser(), idUser) || AddressStatus.INACTIVE.equals(address.getStatus())) {

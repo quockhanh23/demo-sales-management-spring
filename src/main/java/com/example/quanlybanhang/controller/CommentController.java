@@ -20,6 +20,9 @@ public class CommentController {
 
     private final CommentService commentService;
 
+    /**
+     * Bình luận của sản phẩm theo trang, mới nhất trước.
+     */
     @GetMapping("/get-comment-by-product")
     public ResponseEntity<Object> getAllCommentByProduct(@RequestParam Long idProduct,
                                                          @RequestParam(defaultValue = "0", required = false) int page,
@@ -29,6 +32,9 @@ public class CommentController {
         return new ResponseEntity<>(list, HttpStatus.OK);
     }
 
+    /**
+     * Gửi bình luận, trả về bình luận vừa lưu.
+     */
     @PostMapping("/create")
     public ResponseEntity<Object> createComment(@RequestBody CommentDTO commentDTO) {
         Comment comment = commentService.createComment(commentDTO);
@@ -38,6 +44,9 @@ public class CommentController {
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
+    /**
+     * Xoá bình luận, chỉ người viết hoặc admin được xoá.
+     */
     @DeleteMapping("/delete")
     public ResponseEntity<Object> deleteComment(@RequestParam Long idComment, @RequestParam Long idUser) {
         commentService.delete(idComment, idUser);

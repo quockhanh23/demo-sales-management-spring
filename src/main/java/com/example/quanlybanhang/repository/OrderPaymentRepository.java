@@ -28,10 +28,15 @@ public interface OrderPaymentRepository extends JpaRepository<OrderPayment, Long
     @Query("select o from OrderPayment o where o.id = :id")
     Optional<OrderPayment> findByIdForUpdate(@Param("id") Long id);
 
-    // Các danh sách đơn: mới nhất trước
+    /**
+     * Đơn của user theo trạng thái, mới nhất trước.
+     */
     Page<OrderPayment> getAllOrderPaymentByIdUserAndOrderPaymentStatusOrderByIdDesc
             (Long idUser, OrderPaymentStatus orderPaymentStatus, Pageable pageable);
 
+    /**
+     * Mọi đơn của user, mới nhất trước.
+     */
     Page<OrderPayment> getAllOrderPaymentByIdUserOrderByIdDesc(Long idUser, Pageable pageable);
 
     /**
@@ -60,10 +65,19 @@ public interface OrderPaymentRepository extends JpaRepository<OrderPayment, Long
                                       @Param("keyword") String keyword,
                                       Pageable pageable);
 
+    /**
+     * Số đơn đang ở trạng thái status.
+     */
     long countByOrderPaymentStatus(OrderPaymentStatus status);
 
+    /**
+     * Số đơn ở trạng thái status đang chờ duyệt trả hàng.
+     */
     long countByOrderPaymentStatusAndReturnRequestedAtIsNotNull(OrderPaymentStatus status);
 
+    /**
+     * Số đơn thuộc các trạng thái statuses có ngày giao dự kiến trước thời điểm before.
+     */
     long countByOrderPaymentStatusInAndEstimatedDeliveryBefore(List<OrderPaymentStatus> statuses, Date before);
 
     /** Ngày giao và số tiền của 1 đơn đã giao */
@@ -106,8 +120,14 @@ public interface OrderPaymentRepository extends JpaRepository<OrderPayment, Long
             "where o.id in :ids and o.orderPaymentStatus in :statuses")
     void markEstimatedOverdue(@Param("ids") List<Long> ids, @Param("statuses") List<OrderPaymentStatus> statuses);
 
+    /**
+     * Giỏ hàng đã được tạo đơn chưa.
+     */
     boolean existsByIdShoppingCart(Long idShoppingCart);
 
+    /**
+     * Đã có đơn nào giao tới địa chỉ này chưa.
+     */
     boolean existsByIdAddress(Long idAddress);
 
     /**

@@ -27,12 +27,18 @@ public class OrderPaymentController {
     private final OrderPaymentService orderPaymentService;
     private final OrderPaymentHistoryRepository orderPaymentHistoryRepository;
 
+    /**
+     * Đặt hàng từ giỏ, trả về đơn vừa tạo.
+     */
     @PostMapping("/create-payment")
     public ResponseEntity<Object> createPayment(@RequestBody OrderPayment orderPayment) {
         OrderPayment orderPaymentResponse = orderPaymentService.createOrderPayment(orderPayment);
         return new ResponseEntity<>(orderPaymentResponse, HttpStatus.OK);
     }
 
+    /**
+     * Đổi trạng thái đơn; người mua chỉ được huỷ hoặc xác nhận đã nhận đơn của mình.
+     */
     @PutMapping("/update-status-payment")
     public ResponseEntity<Object> updateStatusPayment(@RequestParam Long idOrderPayment,
                                                       @RequestParam OrderPaymentStatus status,
@@ -41,18 +47,27 @@ public class OrderPaymentController {
         return new ResponseEntity<>(orderPaymentResponse, HttpStatus.OK);
     }
 
+    /**
+     * Người mua gửi yêu cầu trả đơn đã giao, kèm lý do.
+     */
     @PutMapping("/request-return")
     public ResponseEntity<Object> requestReturn(@RequestParam Long idOrderPayment, @RequestParam Long idUser,
                                                 @RequestBody ReturnReasonRequest request) {
         return new ResponseEntity<>(orderPaymentService.requestReturn(idOrderPayment, idUser, request.getReason()), HttpStatus.OK);
     }
 
+    /**
+     * Admin từ chối yêu cầu trả hàng, kèm lý do.
+     */
     @PutMapping("/reject-return")
     public ResponseEntity<Object> rejectReturn(@RequestParam Long idOrderPayment, @RequestParam Long idUser,
                                                @RequestBody ReturnReasonRequest request) {
         return new ResponseEntity<>(orderPaymentService.rejectReturn(idOrderPayment, idUser, request.getReason()), HttpStatus.OK);
     }
 
+    /**
+     * Đơn của user, mới nhất trước; không truyền trạng thái thì lấy tất cả.
+     */
     @GetMapping("/get-all-order-payment")
     public ResponseEntity<Object> getAllOrderPaymentByIdUserAndOrderPaymentStatus
             (@RequestParam Long idUser, @RequestParam(required = false) OrderPaymentStatus orderPaymentStatus,
@@ -63,6 +78,9 @@ public class OrderPaymentController {
         return new ResponseEntity<>(orderPaymentList, HttpStatus.OK);
     }
 
+    /**
+     * Đơn của mọi khách theo bộ lọc, chỉ dành cho admin.
+     */
     @GetMapping("/get-all-payment")
     public ResponseEntity<Object> searchForAdmin(@RequestParam Long idUser, @ModelAttribute AdminOrderFilter filter,
                                                  @RequestParam(defaultValue = "0", required = false) int page,
@@ -72,6 +90,9 @@ public class OrderPaymentController {
         return new ResponseEntity<>(orders, HttpStatus.OK);
     }
 
+    /**
+     * Chi tiết một đơn, chỉ chủ đơn hoặc admin được xem.
+     */
     @GetMapping("/get-detail-order-payment")
     public ResponseEntity<Object> getDetailOrderPayment(@RequestParam Long idUser, @RequestParam Long idOrderPayment) {
         OrderPayment orderPayment = orderPaymentService.getDetailOrderPayment(idOrderPayment);
@@ -79,6 +100,9 @@ public class OrderPaymentController {
         return new ResponseEntity<>(orderPayment, HttpStatus.OK);
     }
 
+    /**
+     * Lịch sử của một đơn, cũ nhất trước; chỉ chủ đơn hoặc admin được xem.
+     */
     @GetMapping("/get-all-history-order-payment")
     public ResponseEntity<Object> getAllHistoryOfOrderPayment
             (@RequestParam Long idUser, @RequestParam Long idOrderPayment) {

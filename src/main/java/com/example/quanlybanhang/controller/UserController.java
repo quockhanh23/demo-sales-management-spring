@@ -21,12 +21,18 @@ public class UserController {
 
     private final UserService userService;
 
+    /**
+     * Đăng ký tài khoản người mua.
+     */
     @PostMapping("/register")
     public ResponseEntity<Object> createUser(@RequestBody User user) {
         userService.validateUser(user);
         return new ResponseEntity<>(user, HttpStatus.CREATED);
     }
 
+    /**
+     * Thông tin user, không kèm mật khẩu và mã pin.
+     */
     @GetMapping("/getInformation")
     public ResponseEntity<Object> getInformation(@RequestParam Long idUser) {
         User user = userService.checkExistUser(idUser);
@@ -36,12 +42,18 @@ public class UserController {
         return new ResponseEntity<>(user, HttpStatus.OK);
     }
 
+    /**
+     * Kiểm tra đăng nhập, đúng thì trả về 200 không có body.
+     */
     @PostMapping("/login")
     public ResponseEntity<Object> login(@RequestBody User user) {
         userService.checkLogin(user.getUsername(), user.getPassword());
         return new ResponseEntity<>(HttpStatus.OK);
     }
 
+    /**
+     * Quên mật khẩu: đúng tên đăng nhập và mã pin thì trả về mật khẩu mới.
+     */
     @PutMapping("/reset-password")
     public ResponseEntity<Object> resetPassword(@RequestBody ResetPassword user) {
         // User ẩn password khi trả JSON, nên trả riêng mật khẩu mới (giữ tên trường "password")
@@ -49,6 +61,9 @@ public class UserController {
         return new ResponseEntity<>(Map.of("password", newPassword), HttpStatus.OK);
     }
 
+    /**
+     * Đổi mật khẩu, phải nhập đúng mật khẩu cũ.
+     */
     @PutMapping("/change-password")
     public ResponseEntity<Object> changePassword(@RequestBody ResetPassword resetPassword,
                                                  @RequestParam Long idUser) {
@@ -56,6 +71,9 @@ public class UserController {
         return new ResponseEntity<>(HttpStatus.OK);
     }
 
+    /**
+     * Sửa hồ sơ, trả về thông tin sau khi sửa.
+     */
     @PutMapping("/update-information")
     public ResponseEntity<Object> updateInformation(@RequestBody UserDTO userDTO,
                                                     @RequestParam Long idUser) {
@@ -63,6 +81,9 @@ public class UserController {
         return new ResponseEntity<>(user, HttpStatus.OK);
     }
 
+    /**
+     * Tìm user theo tên đăng nhập. Không tìm thấy thì báo lỗi.
+     */
     @GetMapping("/findByUserName")
     public ResponseEntity<Object> findByUserName(@RequestParam String username) {
         Optional<User> userOptional = userService.findUserByUsername(username);

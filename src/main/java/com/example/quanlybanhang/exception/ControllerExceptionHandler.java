@@ -15,6 +15,9 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 @ControllerAdvice
 public class ControllerExceptionHandler {
 
+    /**
+     * Các lỗi không có hàm xử lý riêng: lỗi của Spring MVC giữ nguyên mã 4xx, còn lại trả về 500 với thông báo chung.
+     */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorMessage> handleUncaughtException(Exception exception, WebRequest request) {
         // Lỗi của Spring MVC (thiếu tham số, sai method, không thấy ảnh...)
@@ -62,6 +65,9 @@ public class ControllerExceptionHandler {
         return new ResponseEntity<>(message, HttpStatus.CONFLICT);
     }
 
+    /**
+     * Giỏ hàng đã được đặt trước đó: trả về 409.
+     */
     @ExceptionHandler(OrderAlreadyExistsException.class)
     public ResponseEntity<ErrorMessage> orderAlreadyExistsException(OrderAlreadyExistsException exception, WebRequest request) {
         ErrorMessage message = new ErrorMessage();
@@ -71,6 +77,9 @@ public class ControllerExceptionHandler {
         return new ResponseEntity<>(message, HttpStatus.CONFLICT);
     }
 
+    /**
+     * Ảnh tải lên vượt quá dung lượng cho phép: trả về 400.
+     */
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<ErrorMessage> maxUploadSizeException(MaxUploadSizeExceededException exception, WebRequest request) {
         ErrorMessage message = new ErrorMessage();
@@ -80,6 +89,9 @@ public class ControllerExceptionHandler {
         return new ResponseEntity<>(message, HttpStatus.BAD_REQUEST);
     }
 
+    /**
+     * Lỗi nghiệp vụ hoặc dữ liệu không hợp lệ: trả về 400 kèm thông báo cho người dùng.
+     */
     @ExceptionHandler(InvalidException.class)
     public ResponseEntity<ErrorMessage> badRequestException(InvalidException exception, WebRequest request) {
         ErrorMessage message = new ErrorMessage();

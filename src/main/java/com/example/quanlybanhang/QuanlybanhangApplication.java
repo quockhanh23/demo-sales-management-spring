@@ -14,6 +14,9 @@ import java.util.Optional;
 @SpringBootApplication
 public class QuanlybanhangApplication {
 
+    /**
+     * Khởi động ứng dụng; lỗi lúc khởi động được in ra log.
+     */
     public static void main(String[] args) {
         try {
             SpringApplication.run(QuanlybanhangApplication.class, args);
@@ -22,6 +25,9 @@ public class QuanlybanhangApplication {
         }
     }
 
+    /**
+     * Tạo sẵn tài khoản admin mặc định khi khởi động, nếu chưa có user nào tên "admin".
+     */
     @Bean
     public CommandLineRunner run(UserRepository userRepository) {
         return args ->

@@ -72,6 +72,9 @@ public class CommentServiceImpl implements CommentService {
         return comment;
     }
 
+    /**
+     * Bình luận phải có người viết, sản phẩm và nội dung không quá COMMENT_MAX_LENGTH kí tự.
+     */
     private void validateComment(CommentDTO commentDTO) {
         if (null == commentDTO.getIdProduct() || null == commentDTO.getIdUser()) {
             throw new InvalidException("không có id người dùng hoặc id sản phẩm");

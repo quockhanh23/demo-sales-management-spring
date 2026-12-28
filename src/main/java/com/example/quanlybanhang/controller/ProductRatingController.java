@@ -18,12 +18,18 @@ public class ProductRatingController {
 
     private final ProductRatingService productRatingService;
 
+    /**
+     * Số lượt đánh giá của sản phẩm theo từng mức sao.
+     */
     @GetMapping("/get-star-count")
     public ResponseEntity<Object> countStarByProduct(@RequestParam Long idProduct) {
         List<StarCount> list = productRatingService.countByStar(idProduct);
         return new ResponseEntity<>(list, HttpStatus.OK);
     }
 
+    /**
+     * Đánh giá của user cho sản phẩm; chưa đánh giá thì body rỗng.
+     */
     @GetMapping("/get-star-by-user")
     public ResponseEntity<Object> getAllStarByUserAndProduct(@RequestParam Long idUser,
                                                              @RequestParam Long idProduct) {
@@ -31,6 +37,9 @@ public class ProductRatingController {
         return new ResponseEntity<>(productRating, HttpStatus.OK);
     }
 
+    /**
+     * Đánh giá sản phẩm đã nhận hàng, type: số sao từ 1 đến 5. Đánh giá lại thì cập nhật số sao.
+     */
     @PostMapping("/create-star")
     public ResponseEntity<Object> create(@RequestParam Long idProduct,
                                          @RequestParam Long idUser,

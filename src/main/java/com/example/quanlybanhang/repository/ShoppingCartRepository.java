@@ -14,6 +14,9 @@ import java.util.Optional;
 @Repository
 public interface ShoppingCartRepository extends JpaRepository<ShoppingCart, Long> {
 
+    /**
+     * Các giỏ của user theo trạng thái, cũ nhất trước.
+     */
     List<ShoppingCart> getAllByIdUserAndStatusOrderByIdAsc(Long idUser, String status);
 
     /**

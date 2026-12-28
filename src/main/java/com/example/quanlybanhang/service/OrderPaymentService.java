@@ -10,8 +10,16 @@ import org.springframework.data.domain.Pageable;
 
 public interface OrderPaymentService {
 
+    /**
+     * Đặt hàng: thanh toán giỏ (trừ kho, chốt giá) và tạo đơn trong cùng transaction.
+     * Báo lỗi nếu giỏ đã được đặt, hoặc tổng tiền khách đang thấy khác tổng tiền thực tế.
+     */
     OrderPayment createOrderPayment(OrderPayment orderPayment);
 
+    /**
+     * Đổi trạng thái đơn theo luồng cho phép và ghi lịch sử; huỷ hoặc trả hàng thì hoàn kho.
+     * Người mua chỉ được huỷ hoặc xác nhận đã nhận đơn của chính mình.
+     */
     OrderPayment updateStatusOrderPayment(Long idOrderPayment, OrderPaymentStatus status, Long idUser);
 
     /**
@@ -24,6 +32,9 @@ public interface OrderPaymentService {
      */
     OrderPayment rejectReturn(Long idOrderPayment, Long idAdmin, String reason);
 
+    /**
+     * Lấy đơn theo id và cập nhật cờ quá hạn giao. Không tìm thấy thì báo lỗi.
+     */
     OrderPayment getDetailOrderPayment(Long idOrderPayment);
 
     /** orderPaymentStatus = null: mọi trạng thái */

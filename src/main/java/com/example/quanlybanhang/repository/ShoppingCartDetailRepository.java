@@ -10,7 +10,9 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface ShoppingCartDetailRepository extends JpaRepository<ShoppingCartDetail, Long> {
 
-    // Số sản phẩm khác nhau đang có trong giỏ (dùng cho số trên biểu tượng giỏ hàng)
+    /**
+     * Số sản phẩm khác nhau đang có trong giỏ (dùng cho số trên biểu tượng giỏ hàng).
+     */
     @Query("select count(distinct d.idProduct) from ShoppingCartDetail d " +
             "where d.idShoppingCart = :idShoppingCart and d.status = :status")
     long countProductInCart(@Param("idShoppingCart") Long idShoppingCart,

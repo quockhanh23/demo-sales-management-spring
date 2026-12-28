@@ -17,5 +17,8 @@ public interface ProductRatingService {
      */
     void rateProduct(Long idUser, Long idProduct, String type);
 
+    /**
+     * Đánh giá của user cho sản phẩm; chưa đánh giá thì trả về null.
+     */
     ProductRating findStarByUserAndProduct(Long idUser, Long idProduct);
 }

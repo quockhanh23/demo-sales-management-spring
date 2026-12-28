@@ -15,6 +15,9 @@ import java.util.Optional;
 @Repository
 public interface UserRepository extends JpaRepository<User, Long> {
 
+    /**
+     * Tìm user theo tên đăng nhập.
+     */
     Optional<User> findUserByUsername(String username);
 
     /**

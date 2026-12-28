@@ -31,6 +31,9 @@ public class CategoryController {
     private final ProductRepository productRepository;
     private final UserService userService;
 
+    /**
+     * Tất cả danh mục.
+     */
     @GetMapping("/get-all-category")
     public ResponseEntity<Object> getAllCategory() {
         List<Category> list = categoryRepository.findAll();
@@ -38,6 +41,9 @@ public class CategoryController {
         return new ResponseEntity<>(list, HttpStatus.OK);
     }
 
+    /**
+     * Admin tạo danh mục, tên không được trùng.
+     */
     @PostMapping("/create-category")
     public ResponseEntity<Object> createCategory(@RequestBody Category category, @RequestParam Long idUser) {
         userService.checkRoleAdmin(idUser);
@@ -48,6 +54,9 @@ public class CategoryController {
         return new ResponseEntity<>(HttpStatus.CREATED);
     }
 
+    /**
+     * Admin xoá danh mục, chỉ xoá được khi không còn sản phẩm chưa xoá.
+     */
     @DeleteMapping("/delete-category")
     public ResponseEntity<Object> deleteCategory(@RequestParam Long idCategory, @RequestParam Long idUser) {
         userService.checkRoleAdmin(idUser);
@@ -59,6 +68,9 @@ public class CategoryController {
         return new ResponseEntity<>(HttpStatus.OK);
     }
 
+    /**
+     * Admin đổi tên danh mục, tên không được trùng.
+     */
     @PostMapping("/update-category")
     public ResponseEntity<Object> updateCategory(@RequestParam Long idCategory, @RequestBody Category category,
                                                  @RequestParam Long idUser) {
@@ -70,6 +82,9 @@ public class CategoryController {
         return new ResponseEntity<>(HttpStatus.OK);
     }
 
+    /**
+     * Gán tên và lưu danh mục, báo lỗi nếu tên đã có ở danh mục khác.
+     */
     private void saveWithUniqueContent(Category category, String content) {
         synchronized (contentLock) {
             if (isDuplicateContent(content, category.getId())) {
@@ -80,6 +95,9 @@ public class CategoryController {
         }
     }
 
+    /**
+     * Lấy danh mục theo id. Không tìm thấy thì báo lỗi.
+     */
     private Category checkExistCategory(Long idCategory) {
         return categoryRepository.findById(idCategory)
                 .orElseThrow(() -> new InvalidException("Không tìm thấy danh mục"));
@@ -94,6 +112,9 @@ public class CategoryController {
                 .anyMatch(item -> !item.getId().equals(idIgnored) && content.equalsIgnoreCase(item.getContent()));
     }
 
+    /**
+     * Kiểm tra tên danh mục và trả về tên đã bỏ dấu cách thừa.
+     */
     private String validateContent(String content) {
         if (StringUtils.isBlank(content)) {
             throw new InvalidException("Tên danh mục không được để trống");

@@ -77,6 +77,9 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
     private final OrderPaymentHistoryRepository orderPaymentHistoryRepository;
     private final UserRepository userRepository;
 
+    /**
+     * Đơn phải có user, địa chỉ, giỏ hàng và ghi chú không quá dài.
+     */
     private void validateOrderPayment(OrderPayment orderPayment) {
         if (orderPayment.getIdUser() == null) {
             throw new InvalidException("Không tìm thấy idUser");
@@ -162,6 +165,9 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
         }
     }
 
+    /**
+     * Tạo một dòng lịch sử đơn tại thời điểm hiện tại, chưa lưu vào DB.
+     */
     private OrderPaymentHistory initOrderPaymentHistory(OrderPaymentStatus orderPaymentStatus, Long idOrderPayment) {
         OrderPaymentHistory orderPaymentHistory = new OrderPaymentHistory();
         orderPaymentHistory.setIdOrderPayment(idOrderPayment);
@@ -253,6 +259,9 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
         return orderPaymentRepository.save(orderPayment);
     }
 
+    /**
+     * Kiểm tra lý do trả / từ chối trả hàng và bỏ dấu cách thừa; emptyMessage: thông báo khi để trống.
+     */
     private String validateReason(String reason, String emptyMessage) {
         if (StringUtils.isBlank(reason)) {
             throw new InvalidException(emptyMessage);
@@ -272,6 +281,9 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
         orderPaymentHistoryRepository.save(history);
     }
 
+    /**
+     * Lấy đơn và khoá dòng (phải gọi trong transaction). Không tìm thấy thì báo lỗi.
+     */
     private OrderPayment lockOrder(Long idOrderPayment) {
         return orderPaymentRepository.findByIdForUpdate(idOrderPayment)
                 .orElseThrow(() -> new InvalidException("Không tìm thấy Đơn hàng"));
@@ -350,6 +362,9 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
         return orderPage.map(order -> toAdminOrder(order, customers.get(order.getIdUser())));
     }
 
+    /**
+     * Đổi đơn hàng sang DTO cho admin; customer null (không tìm thấy người đặt) thì để trống tên.
+     */
     private AdminOrderDTO toAdminOrder(OrderPayment order, User customer) {
         AdminOrderDTO dto = new AdminOrderDTO();
         BeanUtils.copyProperties(order, dto);

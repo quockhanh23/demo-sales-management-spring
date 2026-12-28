@@ -29,6 +29,9 @@ public class ProductController {
     private final ProductService productService;
     private final UserService userService;
 
+    /**
+     * Admin tạo sản phẩm mới, trả về sản phẩm vừa lưu.
+     */
     @PostMapping("/create-product")
     public ResponseEntity<Object> createProduct(@RequestBody Product product, @RequestParam Long idUser) {
         userService.checkRoleAdmin(idUser);
@@ -37,6 +40,9 @@ public class ProductController {
         return new ResponseEntity<>(product, HttpStatus.CREATED);
     }
 
+    /**
+     * Admin ẩn (INACTIVE) hoặc mở bán lại (ACTIVE) sản phẩm.
+     */
     @DeleteMapping("/update-status-product")
     public ResponseEntity<Object> updateStatusProduct(@RequestParam String status,
                                                       @RequestParam Long idProduct,
@@ -51,6 +57,9 @@ public class ProductController {
         return new ResponseEntity<>(product, HttpStatus.OK);
     }
 
+    /**
+     * Admin sửa thông tin sản phẩm.
+     */
     @PutMapping("/update-product")
     public ResponseEntity<Object> updateInformationProduct(@RequestBody UpdateProductRequest productRequest,
                                                            @RequestParam Long idProduct,
@@ -60,6 +69,9 @@ public class ProductController {
         return new ResponseEntity<>(HttpStatus.OK);
     }
 
+    /**
+     * Admin sửa nhanh giá và số lượng ở bảng quản lý.
+     */
     @PutMapping("/update-price-quantity")
     public ResponseEntity<Object> updatePriceAndQuantity(@RequestBody UpdateProductRequest request,
                                                          @RequestParam Long idProduct,
@@ -69,6 +81,9 @@ public class ProductController {
         return new ResponseEntity<>(HttpStatus.OK);
     }
 
+    /**
+     * Admin xoá sản phẩm (xoá mềm).
+     */
     @DeleteMapping("/delete-product")
     public ResponseEntity<Object> deleteProduct(@RequestParam Long idProduct, @RequestParam Long idUser) {
         userService.checkRoleAdmin(idUser);
@@ -76,6 +91,9 @@ public class ProductController {
         return new ResponseEntity<>(HttpStatus.OK);
     }
 
+    /**
+     * Sản phẩm đang bán cho người mua, theo bộ lọc và phân trang.
+     */
     @GetMapping("/getAllProduct")
     public ResponseEntity<Object> getAllProductPage(@ModelAttribute ProductSearchRequest request,
                                                     @RequestParam(defaultValue = "0", required = false) int page,
@@ -86,6 +104,9 @@ public class ProductController {
         return new ResponseEntity<>(productDTOPage, HttpStatus.OK);
     }
 
+    /**
+     * Sản phẩm chưa xoá cho trang quản lý, chỉ dành cho admin.
+     */
     @GetMapping("/get-admin-product")
     public ResponseEntity<Object> searchForAdmin(@RequestParam Long idUser,
                                                  @RequestParam(required = false) String productName,
@@ -98,12 +119,18 @@ public class ProductController {
                 CommonUtils.toPageable(page, size)), HttpStatus.OK);
     }
 
+    /**
+     * Các sản phẩm đã ẩn, chỉ dành cho admin.
+     */
     @GetMapping("/get-inactive-product")
     public ResponseEntity<Object> getAllInactiveProduct(@RequestParam Long idUser) throws IOException {
         userService.checkRoleAdmin(idUser);
         return new ResponseEntity<>(productService.getAllInactiveProduct(), HttpStatus.OK);
     }
 
+    /**
+     * Chi tiết sản phẩm, kể cả sản phẩm đã ẩn; sản phẩm đã xoá thì báo không tìm thấy.
+     */
     @GetMapping("/detailProduct")
     public ResponseEntity<Object> getDetailProduct(@RequestParam Long idProduct) {
         ProductDTO productDTO = new ProductDTO();

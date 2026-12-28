@@ -27,12 +27,18 @@ public class AdminController {
     private final UserRepository userRepository;
     private final DashboardService dashboardService;
 
+    /**
+     * Số liệu trang tổng quan, chỉ dành cho admin.
+     */
     @GetMapping("/dashboard")
     public ResponseEntity<Object> getDashboard(@RequestParam Long idAdmin) {
         userService.checkRoleAdmin(idAdmin);
         return new ResponseEntity<>(dashboardService.getDashboard(), HttpStatus.OK);
     }
 
+    /**
+     * Danh sách user trừ admin đang xem, tìm theo từ khoá và trạng thái; chỉ dành cho admin.
+     */
     @GetMapping("/get-all-user")
     public ResponseEntity<Object> getAllUser(@RequestParam Long idAdmin,
                                              @RequestParam(required = false) String keyword,
@@ -54,6 +60,9 @@ public class AdminController {
         return new ResponseEntity<>(userPage, HttpStatus.OK);
     }
 
+    /**
+     * Cấm (type = BANED) hoặc bỏ cấm (type = ACTIVE) một user.
+     */
     @PostMapping("/user-action")
     public ResponseEntity<Object> userAction(@RequestParam Long idAdmin,
                                              @RequestParam Long idUser,

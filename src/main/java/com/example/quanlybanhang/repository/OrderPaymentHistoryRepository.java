@@ -9,5 +9,8 @@ import java.util.List;
 @Repository
 public interface OrderPaymentHistoryRepository extends JpaRepository<OrderPaymentHistory, Long> {
 
+    /**
+     * Lịch sử của một đơn, cũ nhất trước.
+     */
     List<OrderPaymentHistory> getAllByIdOrderPaymentOrderByIdAsc(Long idOrder);
 }

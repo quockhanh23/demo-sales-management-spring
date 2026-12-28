@@ -191,6 +191,9 @@ public class UserServiceImpl implements UserService {
         }
     }
 
+    /**
+     * Ngày sinh phải từ năm 1900 và không ở tương lai.
+     */
     private void validateDateOfBirth(Date dateOfBirth) {
         if (dateOfBirth.after(new Date())) {
             throw new InvalidException("Ngày sinh không được ở tương lai");
@@ -201,6 +204,9 @@ public class UserServiceImpl implements UserService {
         }
     }
 
+    /**
+     * Số điện thoại gồm đúng 10 chữ số.
+     */
     private boolean isValidPhone(String phone) {
         return StringUtils.isNotEmpty(phone) && phone.matches("\\d{10}");
     }

@@ -15,12 +15,24 @@ import java.util.Set;
 
 public interface ProductService {
 
+    /**
+     * Tìm sản phẩm theo id, kể cả sản phẩm đã ẩn hoặc đã xoá mềm.
+     */
     Optional<Product> findById(Long id);
 
+    /**
+     * Lưu sản phẩm, không kiểm tra dữ liệu.
+     */
     void save(Product product);
 
+    /**
+     * Lưu nhiều sản phẩm, không kiểm tra dữ liệu.
+     */
     void saveAll(Iterable<Product> product);
 
+    /**
+     * Lấy các sản phẩm theo danh sách id, kể cả sản phẩm đã ẩn hoặc đã xoá mềm; id không tồn tại thì bỏ qua.
+     */
     Set<Product> findAllByIdProductIn(List<Long> id);
 
     /**
@@ -28,8 +40,14 @@ public interface ProductService {
      */
     Set<Product> findAllByIdProductInForUpdate(List<Long> id);
 
+    /**
+     * Kiểm tra sản phẩm sắp tạo và gán các giá trị mặc định (trạng thái, ngày tạo, ảnh...). Chưa lưu vào DB.
+     */
     void validateProduct(Product product);
 
+    /**
+     * Lấy sản phẩm theo id, kể cả sản phẩm đã xoá mềm. Không tìm thấy thì báo lỗi.
+     */
     Product checkExistProduct(Long idProduct);
 
     /**
@@ -42,6 +60,9 @@ public interface ProductService {
      */
     void softDelete(Long idProduct);
 
+    /**
+     * Sửa thông tin sản phẩm; không gửi danh mục hoặc ảnh thì giữ giá trị cũ.
+     */
     void updateProduct(UpdateProductRequest productRequest, Long idProduct);
 
     /**
@@ -49,9 +70,18 @@ public interface ProductService {
      */
     void updatePriceAndQuantity(UpdateProductRequest request, Long idProduct);
 
+    /**
+     * Sản phẩm chưa xoá cho trang quản lý, tìm theo tên và bộ lọc.
+     */
     Page<ProductDTO> searchForAdmin(String productName, ProductFilter filter, Pageable pageable) throws IOException;
 
+    /**
+     * Sản phẩm đang bán cho người mua, lọc theo tên, danh mục, khoảng giá, còn / hết hàng.
+     */
     Page<ProductDTO> getAllProductPage(ProductSearchRequest request, Pageable pageable) throws IOException;
 
+    /**
+     * Các sản phẩm đã ẩn (INACTIVE) và chưa xoá.
+     */
     List<ProductDTO> getAllInactiveProduct() throws IOException;
 }

@@ -12,6 +12,9 @@ import java.util.List;
 @Repository
 public interface AddressRepository extends JpaRepository<Address, Long> {
 
+    /**
+     * Các địa chỉ của user theo trạng thái.
+     */
     @Query("SELECT a FROM Address a WHERE a.idUser = :idUser AND a.status = :status")
     List<Address> getAllByIdUserAndStatus(@Param("idUser") Long idUser, @Param("status") AddressStatus status);
 }

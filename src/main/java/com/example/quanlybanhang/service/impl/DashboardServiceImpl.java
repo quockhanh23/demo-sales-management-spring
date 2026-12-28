@@ -65,6 +65,9 @@ public class DashboardServiceImpl implements DashboardService {
                 getBestSellers());
     }
 
+    /**
+     * Doanh thu theo ngày giao, tính từ ngày from; ngày không có đơn thì không có trong Map.
+     */
     private Map<LocalDate, BigDecimal> getRevenueByDay(LocalDate from) {
         ZoneId zone = ZoneId.systemDefault();
         return orderPaymentRepository
@@ -74,6 +77,9 @@ public class DashboardServiceImpl implements DashboardService {
                         this::toAmount, BigDecimal::add));
     }
 
+    /**
+     * Đọc số tiền của đơn; không đọc được thì tính là 0.
+     */
     private BigDecimal toAmount(DeliveredAmount item) {
         try {
             // Dữ liệu cũ có thể lưu dạng 1,500,000
@@ -83,6 +89,9 @@ public class DashboardServiceImpl implements DashboardService {
         }
     }
 
+    /**
+     * Các sản phẩm bán chạy nhất, kèm tên và ảnh hiện tại.
+     */
     private List<DashboardDTO.BestSeller> getBestSellers() {
         List<SoldProduct> soldProducts = orderPaymentRepository.findBestSellers(ShoppingCartDetailStatus.IN_CART,
                 OrderPaymentStatus.DELIVERY_SUCCESSFUL, PageRequest.of(0, BEST_SELLER_SIZE));

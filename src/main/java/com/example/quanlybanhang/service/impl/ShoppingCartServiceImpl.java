@@ -69,6 +69,9 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
         addOneProductToCart(getOrCreateCart(idUser), productDTO.getId());
     }
 
+    /**
+     * Lấy giỏ đang PENDING của user, chưa có thì tạo giỏ mới. Phải khoá user trước để không tạo trùng giỏ.
+     */
     private ShoppingCart getOrCreateCart(Long idUser) {
         ShoppingCart shoppingCart = checkOrderProduct(idUser);
         if (Objects.nonNull(shoppingCart)) return shoppingCart;
@@ -150,6 +153,9 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
         shoppingCartRepository.save(shoppingCart);
     }
 
+    /**
+     * Lấy sản phẩm còn bán và còn hàng, không thoả thì báo lỗi.
+     */
     private Product getSellableProduct(Long idProduct) {
         Optional<Product> optionalProduct = productService.findById(idProduct);
         if (optionalProduct.isEmpty()
@@ -215,6 +221,9 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
         addOneProductToCart(shoppingCart, idProduct);
     }
 
+    /**
+     * Giỏ đang PENDING của user; chưa có thì trả về null.
+     */
     private ShoppingCart checkOrderProduct(Long idUser) {
         User user = userService.checkExistUser(idUser);
         List<ShoppingCart> shoppingCartList = shoppingCartRepository
@@ -332,6 +341,9 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
         return Objects.requireNonNullElse(parsePrice(price), BigDecimal.ZERO);
     }
 
+    /**
+     * Tổng số lượng IN_CART theo id sản phẩm.
+     */
     private Map<Long, Integer> getQuantityInCartByProduct(ShoppingCart shoppingCart) {
         Map<Long, Integer> productIdAndQuantity = new HashMap<>();
         if (CollectionUtils.isEmpty(shoppingCart.getProductDetails())) return productIdAndQuantity;
@@ -451,6 +463,9 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
         productService.saveAll(productSet);
     }
 
+    /**
+     * Tạo dòng chi tiết giỏ cho sản phẩm; số lượng, giá và trạng thái do nơi gọi gán.
+     */
     private ShoppingCartDetail initOrderProductDetail(Product product) {
         ShoppingCartDetail shoppingCartDetail = new ShoppingCartDetail();
         shoppingCartDetail.setIdProduct(product.getIdProduct());

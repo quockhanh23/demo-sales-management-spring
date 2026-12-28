@@ -79,6 +79,9 @@ public class ProductServiceImpl implements ProductService {
         product.setCreatedAt(new Date());
     }
 
+    /**
+     * Kiểm tra tên, giá và mô tả; dùng chung cho tạo mới và sửa sản phẩm.
+     */
     private void validateProductFields(String productName, String price, String description) {
         if (StringUtils.isBlank(productName)) {
             throw new InvalidException(MessageConstants.PRODUCT_NAME_NOT_EMPTY);
@@ -92,6 +95,9 @@ public class ProductServiceImpl implements ProductService {
         }
     }
 
+    /**
+     * Giá phải là số nguyên không âm, tối đa 12 chữ số.
+     */
     private void validatePrice(String price) {
         if (StringUtils.isBlank(price)) {
             throw new InvalidException(MessageConstants.PRODUCT_PRICE_NOT_EMPTY);
@@ -259,6 +265,9 @@ public class ProductServiceImpl implements ProductService {
         return keyword.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
+    /**
+     * Đổi danh sách sản phẩm sang DTO, kèm đường dẫn web của ảnh.
+     */
     private List<ProductDTO> convertToProductDTO(List<Product> productList) throws IOException {
         List<ProductDTO> productDTOS = new ArrayList<>();
         if (!CollectionUtils.isEmpty(productList)) {

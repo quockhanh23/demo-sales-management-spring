@@ -20,6 +20,9 @@ public class AddressController {
 
     private final AddressService addressService;
 
+    /**
+     * Các địa chỉ chưa xoá của user.
+     */
     @GetMapping("/get-all-address-by-user")
     public ResponseEntity<Object> getAllAddressByUser(@RequestParam Long idUser) {
         userService.checkExistUser(idUser);
@@ -27,6 +30,9 @@ public class AddressController {
         return new ResponseEntity<>(addressList, HttpStatus.OK);
     }
 
+    /**
+     * Địa chỉ mặc định của user, không có thì lấy địa chỉ đầu tiên. Chưa có địa chỉ nào thì trả về địa chỉ rỗng.
+     */
     @GetMapping("/get-address-in-use")
     public ResponseEntity<Object> getAddressInUse(@RequestParam Long idUser) {
         userService.checkExistUser(idUser);
@@ -51,6 +57,9 @@ public class AddressController {
         return new ResponseEntity<>(address, HttpStatus.OK);
     }
 
+    /**
+     * Thêm địa chỉ mới cho user.
+     */
     @PostMapping("/create-address")
     public ResponseEntity<Object> createAddress(@RequestParam Long idUser,
                                                 @RequestBody Address address) {
@@ -60,6 +69,9 @@ public class AddressController {
         return new ResponseEntity<>(HttpStatus.OK);
     }
 
+    /**
+     * Sửa địa chỉ của user.
+     */
     @PutMapping("/update-address")
     public ResponseEntity<Object> updateAddress(@RequestParam Long idUser, @RequestParam Long idAddress,
                                                 @RequestBody Address address) {
@@ -68,6 +80,9 @@ public class AddressController {
         return new ResponseEntity<>(HttpStatus.OK);
     }
 
+    /**
+     * Chọn địa chỉ mặc định.
+     */
     @PutMapping("/select-address")
     public ResponseEntity<Object> selectAddress(@RequestParam Long idUser, @RequestParam Long idAddress) {
         userService.checkExistUser(idUser);
@@ -75,6 +90,9 @@ public class AddressController {
         return new ResponseEntity<>(HttpStatus.OK);
     }
 
+    /**
+     * Xoá địa chỉ của user (xoá mềm).
+     */
     @DeleteMapping("/delete-address")
     public ResponseEntity<Object> deleteAddress(@RequestParam Long idUser, @RequestParam Long idAddress) {
         userService.checkExistUser(idUser);

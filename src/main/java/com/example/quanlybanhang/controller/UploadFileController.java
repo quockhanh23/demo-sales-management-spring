@@ -18,6 +18,9 @@ public class UploadFileController {
 
     private final UploadFileService uploadFileService;
 
+    /**
+     * Lưu ảnh vào thư mục upload với tên file mới, trả về đường dẫn file đã lưu.
+     */
     @PostMapping("/uploadInProject")
     public ResponseEntity<Object> uploadInProject(@RequestParam("file") MultipartFile image) {
         try {
